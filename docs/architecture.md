@@ -340,8 +340,13 @@ What happens when something changes:
    - (a) ADF **SAP Table / OData** connectors, with incremental logic of our own;
    - (b) **SAP Datasphere replication flows** or **SAP Business Data Cloud** writing to ADLS (SAP-sanctioned, but adds SAP licensing);
    - (c) get IBEX **SAP-certified**;
-   - (d) a mix of these per customer.
-   Which do your target customers already have? *My suggestion for v1 is (a) for migration-style batch extracts, with (b) as the documented enterprise path.*
+   - (d) **direct SQL against the underlying SAP HANA database** (ADF SAP HANA connector over the self-hosted IR). This is technically simple and fast, and it avoids ODP entirely. However:
+     - It is only licensed where the customer has a **HANA full-use** license. Most S/4HANA and Suite-on-HANA customers have a **runtime** license, which forbids direct database access by non-SAP tools. **RISE with SAP** and S/4HANA Cloud customers usually get no database access at all.
+     - It bypasses SAP's application layer. We would read raw tables (for example, ACDOCA, BUT000, KNA1) without the business logic in CDS views. We would have to handle client (MANDT) filtering, currency and unit conversion, texts and authorisations ourselves.
+     - It does not apply to ECC on Oracle, DB2 or SQL Server ("AnyDB"), which are common among migration customers.
+     - For migration use, read-only access on a copy or replica (for example, a system copy or HANA system replication secondary) reduces the load on production.
+   - (e) a mix of these per customer, chosen by a "connection profile" that records the customer's license and landscape.
+   Which do your target customers already have? *My suggestion for v1 is (a) as the default, with (d) offered only to customers who confirm a full-use HANA license, and (b) as the documented enterprise path.*
 2. **Primary v1 use case.** Is the first release the **S/4HANA migration** flow (load into Migration Cockpit staging) or **AI data prep / certified datasets** (load into Fabric or Azure SQL)? This decides which target connector we build first.
 3. **Deployment model.** Single-tenant stamps in the customer's subscription, a shared SaaS stamp that we run, or both? (§5 assumes single-tenant first.)
 4. **Who approves?** Should the requester be allowed to approve their own loads in non-prod? Is a four-eyes rule (requester ≠ approver) required for prod? Should approvals also be possible from **Microsoft Teams** (an adaptive card)?
