@@ -392,6 +392,18 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 - Every transformation is explainable: each output field links back to its source fields, the rule IDs and spec version (lineage).
 - Merges in dedupe are reversible until load: the cluster history is kept, and the xref table records every source key that was merged into a surviving BP or material.
 
+### 4a.4 MVP scope: decided
+
+PB set the MVP as **SAP ECC + Oracle E-Business Suite (R12) → S/4HANA**, covering **Business Partners and Materials**.
+
+| S/4 migration object | SAP ECC source tables | Oracle EBS source tables | Key MVP intelligence |
+|---|---|---|---|
+| **Business Partner: Customer** | KNA1, KNB1 (company code), KNVV (sales area), KNBK (bank), ADRC (address), KNVP (partner functions) | HZ_PARTIES, HZ_CUST_ACCOUNTS, HZ_CUST_ACCT_SITES_ALL, HZ_CUST_SITE_USES_ALL, HZ_LOCATIONS, HZ_PARTY_SITES, IBY_EXT_BANK_ACCOUNTS | Cross-system dedupe (tax ID, name and address), account group → BP grouping/role mapping, address cleansing |
+| **Business Partner: Supplier** | LFA1, LFB1, LFM1 (purchasing org), LFBK, ADRC | AP_SUPPLIERS, AP_SUPPLIER_SITES_ALL, AP_SUPPLIER_CONTACTS, IBY_EXT_BANK_ACCOUNTS | Customer-vendor that is the same legal entity → one BP with two roles; bank detail validation (IBAN/BIC) |
+| **Product (Material)** | MARA, MAKT, MARC (plant), MARD (storage location), MBEW (valuation), MARM (UoM), MVKE (sales) | MTL_SYSTEM_ITEMS_B / _TL, MTL_ITEM_CATEGORIES, MTL_UNITS_OF_MEASURE, MTL_UOM_CONVERSIONS, MTL_PARAMETERS (org → plant) | Description-based dedupe (embeddings), material type/item type mapping, UoM and org → plant value mapping |
+
+The Migration Cockpit staging-table objects for Customer, Supplier and Product are the first load targets. Reconciliation for the MVP covers record counts, checksums and field-level samples (§4a.3, item 5). The trial balance and balance-sheet reconciliation start when transactional objects are added after the MVP.
+
 ---
 
 ## 5. Multi-tenancy
@@ -486,7 +498,7 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 5. **Agent hosting.** Are you happy to self-host Microsoft Agent Framework in Container Apps for v1 (more control) rather than use Foundry Agent Service (less ops)?
 6. **Model and region.** Which Azure regions do customers need for data residency? That decides which Azure OpenAI models are available. Is any customer likely to ban sending even masked samples to an LLM? If so, we would need a "metadata-only" mode.
 7. **Transform authoring.** Is a declarative mapping spec (proposed by the LLM, executed by an engine) acceptable for v1, or do you want the agent to generate Python/Spark code from day one (sandboxed, with review)?
-8. **MVP sources: decided.** PB chose **SAP ECC** and **Oracle** for the MVP. This assumes Oracle means Oracle E-Business Suite (EBS) on an Oracle database. ECC is read through the ADF SAP Table connector. Oracle EBS is read through the ADF Oracle connector, using read-only access to the EBS base tables or APPS views. Object scope follows the master → dependent → transactional waves in §4a. Still open: which objects make the MVP cut within each wave?
+8. **MVP sources: decided.** PB chose **SAP ECC** and **Oracle** for the MVP. PB confirmed this means Oracle E-Business Suite (EBS). ECC is read through the ADF SAP Table connector. Oracle EBS is read through the ADF Oracle connector, using read-only access to the EBS base tables or APPS views. Object scope follows the master → dependent → transactional waves in §4a. MVP objects: Business Partner (customer and supplier) and Material. See §4a.4.
 9. **Fabric vs Synapse.** For scale-out compute and analytics targets, should we standardise on **Microsoft Fabric**?
 10. **Free trial.** The site offers "Try for free". Should the trial run on a shared stamp with sample SAP data only (no customer connectivity)?
 
@@ -496,7 +508,7 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 
 1. **Skeleton:** Bicep stamp (Container Apps, SQL, Cosmos, ADLS, Key Vault, Foundry), FastAPI with Entra auth, and a minimal chat UI streaming from an Agent Framework agent.
 2. **Plan and preview on fixtures:** metadata search over a sample SAP metadata set, declarative plan, a transform engine on local Parquet fixtures, and the preview grid.
-3. **Intelligence layer (§4b):** profiler, field- and value-mapping recommenders with a starter ECC/Oracle → S/4 library for Business Partner, rule recommender, dedupe with a review queue, impact simulator, and spec editing via chat, UI and Excel.
+3. **Intelligence layer (§4b):** profiler, field- and value-mapping recommenders with a starter ECC/Oracle EBS → S/4 library for Business Partner and Material, rule recommender, dedupe with a review queue, impact simulator, and spec editing via chat, UI and Excel.
 4. **Approval gate:** approval service, fingerprinting, grants, and a load to Azure SQL. End-to-end tests cover approved, rejected and stale-approval cases.
 5. **Real source extracts (MVP: ECC + Oracle EBS):** ADF pipelines plus a self-hosted IR against an ECC sandbox (SAP Table connector) and an Oracle EBS sandbox (Oracle connector).
 6. **S/4HANA load:** Migration Cockpit staging-table loader, migration object catalog and dependency DAG, xref tables, and the migration dashboard.
