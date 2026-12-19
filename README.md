@@ -4,7 +4,7 @@ A conversational, LLM-based agent for SAP ETL on Azure. Users describe what they
 
 Product site: https://www.ibexdata.ai/
 
-> Status: scaffold only. The architecture doc and code come next.
+> Status: scaffold only. See [docs/architecture.md](docs/architecture.md) for the Azure architecture (draft).
 
 ## How it works (target design)
 
