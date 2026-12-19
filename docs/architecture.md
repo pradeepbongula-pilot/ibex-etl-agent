@@ -347,13 +347,18 @@ What happens when something changes:
      - For migration use, read-only access on a copy or replica (for example, a system copy or HANA system replication secondary) reduces the load on production.
    - (e) a mix of these per customer, chosen by a "connection profile" that records the customer's license and landscape.
    Which do your target customers already have? *My suggestion for v1 is (a) as the default, with (d) offered only to customers who confirm a full-use HANA license, and (b) as the documented enterprise path.*
-2. **Primary v1 use case.** Is the first release the **S/4HANA migration** flow (load into Migration Cockpit staging) or **AI data prep / certified datasets** (load into Fabric or Azure SQL)? This decides which target connector we build first.
+2. **Primary v1 use case: decided.** PB confirmed that v1 is **migration into S/4HANA**, and the data usually comes from **SAP ECC or other (non-SAP) ERPs**. What this means for the design:
+   - Migration runs as a few **bulk waves** (mock loads, then cutover) plus perhaps a delta at cutover. It is not continuous replication. So we don't need SAP CDC/ODP for v1, which largely removes the SAP Note 3255746 problem.
+   - **ECC sources:** the ADF SAP Table connector (RFC-based, not ODP) is the default. Direct database reads are an option where the customer is licensed for them. Many ECC systems run on Oracle, SQL Server or DB2, and databases bought through SAP usually carry runtime-only restrictions, just like HANA.
+   - **Non-SAP ERP sources** (for example, Oracle EBS, JD Edwards, Dynamics AX, Infor, or custom systems): we use ADF's native database connectors (Oracle, SQL Server, DB2, ODBC) or file drops. Customers usually own these databases outright, so reading them directly is normally fine.
+   - **Target:** the S/4HANA Migration Cockpit staging tables are the first load connector we build. Azure SQL and Fabric come later.
+   - The agent's metadata index (§3.7) needs **ECC data dictionary metadata plus metadata for common legacy ERPs**, and a library of standard **source → S/4 migration object mappings** (for example, customer → Business Partner, vendor → Business Partner, material, open AR/AP, GL balances).
 3. **Deployment model.** Single-tenant stamps in the customer's subscription, a shared SaaS stamp that we run, or both? (§5 assumes single-tenant first.)
 4. **Who approves?** Should the requester be allowed to approve their own loads in non-prod? Is a four-eyes rule (requester ≠ approver) required for prod? Should approvals also be possible from **Microsoft Teams** (an adaptive card)?
 5. **Agent hosting.** Are you happy to self-host Microsoft Agent Framework in Container Apps for v1 (more control) rather than use Foundry Agent Service (less ops)?
 6. **Model and region.** Which Azure regions do customers need for data residency? That decides which Azure OpenAI models are available. Is any customer likely to ban sending even masked samples to an LLM? If so, we would need a "metadata-only" mode.
 7. **Transform authoring.** Is a declarative mapping spec (proposed by the LLM, executed by an engine) acceptable for v1, or do you want the agent to generate Python/Spark code from day one (sandboxed, with review)?
-8. **Non-SAP sources.** Which non-SAP sources matter first (for example, Oracle EBS, flat files, Salesforce)?
+8. **Non-SAP ERPs and objects.** Which legacy ERPs come up most often (for example, Oracle EBS, JD Edwards, Dynamics AX/NAV, Infor)? And which migration objects should we support first (Business Partner, material, open items, GL balances, and so on)?
 9. **Fabric vs Synapse.** For scale-out compute and analytics targets, should we standardise on **Microsoft Fabric**?
 10. **Free trial.** The site offers "Try for free". Should the trial run on a shared stamp with sample SAP data only (no customer connectivity)?
 
