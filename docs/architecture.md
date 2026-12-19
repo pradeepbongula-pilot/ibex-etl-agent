@@ -312,6 +312,88 @@ Reconciliation runs automatically after each transactional load. Any difference 
 
 ---
 
+## 4b. Intelligent profiling, dedupe and transformation recommendations
+
+The LLM is only as smart as the tools behind it. The design principle is **"tools compute, LLM reasons and explains, user decides."** Each tool returns **evidence plus a recommendation with a confidence score**. The agent turns these into a proposal the user can accept, change or reject in chat or in the UI. Nothing is applied without being recorded in the transform spec.
+
+```mermaid
+flowchart LR
+  P[Profiler] --> R[Recommenders]
+  M[Metadata + mapping library<br/>AI Search] --> R
+  R -->|proposals + confidence + evidence| AG[Agent]
+  AG -->|explains, asks| U[User]
+  U -->|accept / edit / reject| SPEC[Transform spec<br/>versioned YAML]
+  SPEC --> ENG[Deterministic engine]
+  ENG --> PREV[Preview + impact]
+  PREV --> AG
+  U -. feedback .-> FB[(Decision history)]
+  FB --> R
+```
+
+### 4b.1 Tool stack (the "intelligence" layer, `transforms/` + `agent/tools/`)
+
+| Tool | What it computes | Technique |
+|---|---|---|
+| **Profiler** | Per column: type, null %, distinct count, patterns (regex shapes), min/max, top values, length distribution, outliers, cross-column dependencies, referential integrity against other extracts | DuckDB/Polars (Spark for large data). Results stored in the control plane. Only **statistics** go to the LLM. |
+| **Field-mapping recommender** | Source field → S/4 migration template field (for example, ECC `KNA1-STCD1` or Oracle `HZ_PARTIES.JGZZ_FISCAL_CODE` → BP tax number) | 1) **Mapping library** of known ECC/Oracle EBS → S/4 mappings, 2) embedding similarity over field names and descriptions (AI Search vector index), 3) data-shape match from profiles, 4) the LLM breaks ties and explains. The output is a ranked list with confidence. |
+| **Value-mapping recommender** | Code conversions: payment terms, UoM, country/region, currency, account groups → BP groupings/roles, plants, tax codes, GL accounts (chart of accounts) | Exact and fuzzy matching against S/4 configuration values (read from the target), the mapping library, and the LLM for descriptions. Unmapped values are always flagged and never guessed silently. |
+| **Data-quality rule recommender** | Suggested cleansing and validation rules: trim/case, phone/postcode/email formats, tax ID checksums per country, mandatory fields per S/4 object, valid date ranges, referential checks | Rules triggered by the profile (for example, "8% of postcodes don't match the DE pattern") plus a rule catalog per migration object |
+| **Dedupe / entity resolution** | Duplicate clusters for BPs (customers, vendors, and customer-vendor in one BP), materials, and ECC + Oracle cross-system duplicates | **Blocking** (tax ID, normalised name prefix, postcode), then **pairwise scoring** (Jaro-Winkler/token similarity on names, address normalisation, exact matches on tax ID/IBAN/DUNS, and embedding similarity for material descriptions), then **clustering**. Medium-confidence pairs go to a human review queue. The engine is a library such as Splink, behind our own interface. |
+| **Survivorship / golden record** | For each duplicate cluster, which source record and field values survive | Configurable rules (most recent, most complete, source priority such as "ECC beats Oracle for vendors", or most-used in open transactions). The LLM proposes, and the user confirms. |
+| **Scope / relevance recommender** | Which records to migrate (for example, exclude vendors with no postings in 3 years, blocked customers, or materials flagged for deletion) | Activity analysis on transactional tables. Results are shown as counts, and the user picks the cut-off. |
+| **Impact simulator** | Effect of a proposed change before it is applied: rows changed, rejects added/removed, duplicates merged, reconciliation effect | Runs the spec on a sample or full dataset with a diff against the previous spec version |
+
+### 4b.2 Transform spec: what users adjust
+
+Every recommendation the user accepts ends up in a **versioned, declarative transform spec** per migration object (YAML in the control plane, git-style history):
+
+```yaml
+object: business_partner_customer
+sources: [ecc.KNA1, ecc.KNB1, ecc.KNVV, oracle.HZ_PARTIES, oracle.HZ_CUST_ACCOUNTS]
+scope:
+  exclude: ["no postings since 2023-01-01", "LOEVM = 'X'"]
+field_mappings:
+  - target: BP.SEARCHTERM1
+    source: ecc.KNA1.SORTL
+    transform: upper(trim(x))
+    confidence: 0.97
+    status: accepted        # proposed | accepted | edited | rejected
+    decided_by: pb@...
+value_mappings:
+  payment_terms: { ecc: { Z030: NT30, Z045: NT45 }, oracle: { "30 NET": NT30 } }
+quality_rules:
+  - id: tax_id_checksum_de
+    action: reject           # reject | fix | warn
+dedupe:
+  blocking: [tax_id, name_prefix_5 + postcode]
+  match_threshold: 0.92
+  review_band: [0.80, 0.92]
+  survivorship: { default: most_complete, priority: [ecc, oracle] }
+```
+
+Users can adjust a spec in three ways, and all three edit the same spec:
+
+1. **Chat:** "Don't merge customers that differ only by plant", or "Map payment term Z060 to NT60". The agent edits the spec, shows the impact, and waits for confirmation.
+2. **UI editors:** a mapping grid, a value-map table, a rule list with on/off switches and thresholds, and a **duplicate review queue** where the user can merge, split or mark "not a duplicate" one cluster at a time or in bulk.
+3. **Upload/download:** mapping and value-map sheets exported to and imported from Excel, because consultants live in Excel.
+
+Each spec change creates a new version, re-runs the preview and **invalidates existing approvals** for that object (§3.4).
+
+### 4b.3 How it gets smarter
+
+- **Mapping library:** a curated, versioned library of ECC → S/4 and Oracle EBS → S/4 mappings per migration object. It ships with the product and is the main IP. It is indexed in AI Search.
+- **Decision memory:** every accept/edit/reject is stored. Within a customer, later mock loads reuse earlier decisions automatically. Across customers, decisions can be anonymised and promoted into the library with opt-in consent.
+- **Confidence calibration:** we track how often each recommender's suggestions are accepted, and tune thresholds so that low-confidence items are always shown to a person.
+- **Evals:** golden datasets (synthetic ECC and Oracle EBS samples with known duplicates and mappings) run in CI to measure mapping precision/recall and dedupe F1.
+
+### 4b.4 Guardrails
+
+- The LLM never edits data directly. It edits the **spec**, and the engine applies the spec.
+- Every transformation is explainable: each output field links back to its source fields, the rule IDs and spec version (lineage).
+- Merges in dedupe are reversible until load: the cluster history is kept, and the xref table records every source key that was merged into a surviving BP or material.
+
+---
+
 ## 5. Multi-tenancy
 
 - **v1 default: one Azure deployment per customer** (a single-tenant "stamp" in the customer's own subscription, or a dedicated subscription that we run). SAP customers usually require data residency and network isolation, and the self-hosted IR has to sit next to their SAP system anyway.
@@ -414,8 +496,9 @@ Reconciliation runs automatically after each transactional load. Any difference 
 
 1. **Skeleton:** Bicep stamp (Container Apps, SQL, Cosmos, ADLS, Key Vault, Foundry), FastAPI with Entra auth, and a minimal chat UI streaming from an Agent Framework agent.
 2. **Plan and preview on fixtures:** metadata search over a sample SAP metadata set, declarative plan, a transform engine on local Parquet fixtures, and the preview grid.
-3. **Approval gate:** approval service, fingerprinting, grants, and a load to Azure SQL. End-to-end tests cover approved, rejected and stale-approval cases.
-4. **Real source extracts (MVP: ECC + Oracle EBS):** ADF pipelines plus a self-hosted IR against an ECC sandbox (SAP Table connector) and an Oracle EBS sandbox (Oracle connector).
-5. **S/4HANA load:** Migration Cockpit staging-table loader, migration object catalog and dependency DAG, xref tables, and the migration dashboard.
-6. **Financial reconciliation:** chart of accounts mapping, trial balance, balance sheet and P&L comparison, subledger tie-outs, and the evidence pack.
-7. **Hardening:** private networking, PII masking, Prompt Shields, evals in CI, and Purview lineage.
+3. **Intelligence layer (§4b):** profiler, field- and value-mapping recommenders with a starter ECC/Oracle → S/4 library for Business Partner, rule recommender, dedupe with a review queue, impact simulator, and spec editing via chat, UI and Excel.
+4. **Approval gate:** approval service, fingerprinting, grants, and a load to Azure SQL. End-to-end tests cover approved, rejected and stale-approval cases.
+5. **Real source extracts (MVP: ECC + Oracle EBS):** ADF pipelines plus a self-hosted IR against an ECC sandbox (SAP Table connector) and an Oracle EBS sandbox (Oracle connector).
+6. **S/4HANA load:** Migration Cockpit staging-table loader, migration object catalog and dependency DAG, xref tables, and the migration dashboard.
+7. **Financial reconciliation:** chart of accounts mapping, trial balance, balance sheet and P&L comparison, subledger tie-outs, and the evidence pack.
+8. **Hardening:** private networking, PII masking, Prompt Shields, evals in CI, and Purview lineage.
