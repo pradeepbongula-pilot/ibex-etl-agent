@@ -358,7 +358,7 @@ field_mappings:
     transform: upper(trim(x))
     confidence: 0.97
     status: accepted        # proposed | accepted | edited | rejected
-    decided_by: pb@...
+    decided_by: <entra-user-id>
 value_mappings:
   payment_terms: { ecc: { Z030: NT30, Z045: NT45 }, oracle: { "30 NET": NT30 } }
 quality_rules:
