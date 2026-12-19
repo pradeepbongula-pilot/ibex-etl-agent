@@ -310,6 +310,18 @@ The goal is to show finance that **the balance sheet and P&L in S/4 match the so
 
 Reconciliation runs automatically after each transactional load. Any difference above a tolerance blocks the next wave and is flagged in the dashboard and in chat, where the agent helps find the cause (for example, an unmapped account, an FX rate difference, or rejected open items).
 
+### 4a.4 MVP scope: decided
+
+PB set the MVP as **SAP ECC + Oracle E-Business Suite (R12) → S/4HANA**, covering **Business Partners and Materials**.
+
+| S/4 migration object | SAP ECC source tables | Oracle EBS source tables | Key MVP intelligence |
+|---|---|---|---|
+| **Business Partner: Customer** | KNA1, KNB1 (company code), KNVV (sales area), KNBK (bank), ADRC (address), KNVP (partner functions) | HZ_PARTIES, HZ_CUST_ACCOUNTS, HZ_CUST_ACCT_SITES_ALL, HZ_CUST_SITE_USES_ALL, HZ_LOCATIONS, HZ_PARTY_SITES, IBY_EXT_BANK_ACCOUNTS | Cross-system dedupe (tax ID, name and address), account group → BP grouping/role mapping, address cleansing |
+| **Business Partner: Supplier** | LFA1, LFB1, LFM1 (purchasing org), LFBK, ADRC | AP_SUPPLIERS, AP_SUPPLIER_SITES_ALL, AP_SUPPLIER_CONTACTS, IBY_EXT_BANK_ACCOUNTS | Customer-vendor that is the same legal entity → one BP with two roles; bank detail validation (IBAN/BIC) |
+| **Product (Material)** | MARA, MAKT, MARC (plant), MARD (storage location), MBEW (valuation), MARM (UoM), MVKE (sales) | MTL_SYSTEM_ITEMS_B / _TL, MTL_ITEM_CATEGORIES, MTL_UNITS_OF_MEASURE, MTL_UOM_CONVERSIONS, MTL_PARAMETERS (org → plant) | Description-based dedupe (embeddings), material type/item type mapping, UoM and org → plant value mapping |
+
+The Migration Cockpit staging-table objects for Customer, Supplier and Product are the first load targets. Reconciliation for the MVP covers record counts, checksums and field-level samples (§4a.3, item 5). The trial balance and balance-sheet reconciliation start when transactional objects are added after the MVP.
+
 ---
 
 ## 4b. Intelligent profiling, dedupe and transformation recommendations
@@ -391,18 +403,6 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 - The LLM never edits data directly. It edits the **spec**, and the engine applies the spec.
 - Every transformation is explainable: each output field links back to its source fields, the rule IDs and spec version (lineage).
 - Merges in dedupe are reversible until load: the cluster history is kept, and the xref table records every source key that was merged into a surviving BP or material.
-
-### 4a.4 MVP scope: decided
-
-PB set the MVP as **SAP ECC + Oracle E-Business Suite (R12) → S/4HANA**, covering **Business Partners and Materials**.
-
-| S/4 migration object | SAP ECC source tables | Oracle EBS source tables | Key MVP intelligence |
-|---|---|---|---|
-| **Business Partner: Customer** | KNA1, KNB1 (company code), KNVV (sales area), KNBK (bank), ADRC (address), KNVP (partner functions) | HZ_PARTIES, HZ_CUST_ACCOUNTS, HZ_CUST_ACCT_SITES_ALL, HZ_CUST_SITE_USES_ALL, HZ_LOCATIONS, HZ_PARTY_SITES, IBY_EXT_BANK_ACCOUNTS | Cross-system dedupe (tax ID, name and address), account group → BP grouping/role mapping, address cleansing |
-| **Business Partner: Supplier** | LFA1, LFB1, LFM1 (purchasing org), LFBK, ADRC | AP_SUPPLIERS, AP_SUPPLIER_SITES_ALL, AP_SUPPLIER_CONTACTS, IBY_EXT_BANK_ACCOUNTS | Customer-vendor that is the same legal entity → one BP with two roles; bank detail validation (IBAN/BIC) |
-| **Product (Material)** | MARA, MAKT, MARC (plant), MARD (storage location), MBEW (valuation), MARM (UoM), MVKE (sales) | MTL_SYSTEM_ITEMS_B / _TL, MTL_ITEM_CATEGORIES, MTL_UNITS_OF_MEASURE, MTL_UOM_CONVERSIONS, MTL_PARAMETERS (org → plant) | Description-based dedupe (embeddings), material type/item type mapping, UoM and org → plant value mapping |
-
-The Migration Cockpit staging-table objects for Customer, Supplier and Product are the first load targets. Reconciliation for the MVP covers record counts, checksums and field-level samples (§4a.3, item 5). The trial balance and balance-sheet reconciliation start when transactional objects are added after the MVP.
 
 ---
 
