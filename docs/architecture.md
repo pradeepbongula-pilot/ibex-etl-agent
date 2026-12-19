@@ -266,6 +266,52 @@ What happens when something changes:
 
 ---
 
+## 4a. Migration waves, dashboard and financial reconciliation
+
+The MVP migrates from **SAP ECC and Oracle EBS into S/4HANA**. A migration is not one load: data must go in **dependency order**, and finance must sign off that the books balance afterwards.
+
+### 4a.1 Object categories and load order
+
+| Category | Examples (S/4 migration objects) | Depends on |
+|---|---|---|
+| **1. Master data** | Chart of accounts / GL accounts, company codes (configured, validated only), cost centers, profit centers, Business Partner (customer, vendor), material, fixed asset master | Org structure / configuration in S/4 |
+| **2. Dependent data** | Bank details, BP relationships, material plant/storage views, BOMs, routings, purchasing info records, pricing conditions, source lists | The master objects they reference |
+| **3. Transactional data** | Open AR and AP items, GL open items and balances, inventory balances, fixed asset values, open purchase orders, open sales orders | Master + dependent data, cutover date and period |
+
+- The control plane holds a **migration object catalog** with a dependency graph (DAG). The agent builds a plan **per wave** and can't schedule an object until the objects it depends on have loaded successfully and been reconciled. For example, open AR can't load before the customer BPs and GL accounts exist.
+- Every object goes through the same approval gate (§3.4). An approver can approve a whole wave or object by object.
+- **Cross-reference (xref) tables** map old keys to new ones (for example, ECC KUNNR or Oracle PARTY_ID → S/4 BP number, and old GL account → new GL account). They are stored in the control plane, filled in during the master wave, and used for lookups in the dependent and transactional waves. They also drive lineage.
+- The structure supports **mock loads** (mock 1, 2, 3...) followed by **cutover**. Each is a separate "migration run" with its own dashboard and reconciliation results, so runs can be compared.
+
+### 4a.2 Migration dashboard
+
+The web app has a dashboard alongside the chat. Both read the same control-plane data, so "what's happening?" in chat and the dashboard always agree.
+
+- **Overview:** progress for each category (master / dependent / transactional) and each object. The states are *not started → extracted → transformed → validated → awaiting approval → loading → loaded → reconciled*, with failures shown along the way.
+- **Per object:** source rows, rows in scope, rows rejected (with reasons and a downloadable error file), rows loaded, rows that failed in S/4 (messages from Migration Cockpit), and reconciliation status.
+- **Dependency view:** the DAG, coloured by status, showing what is blocked and why.
+- **Approvals:** pending approvals, who approved what, and when.
+- **Reconciliation:** the financial view below.
+- **Tech:** React pages backed by API endpoints over Azure SQL, with live updates pushed over the same streaming channel. An optional **Power BI** report (via Fabric/OneLake or DirectQuery) can serve executives and auditors who want a familiar tool.
+
+### 4a.3 Financial reconciliation
+
+The goal is to show finance that **the balance sheet and P&L in S/4 match the source system**, mapped through the chart of accounts.
+
+1. **Chart of accounts mapping.** Each source GL account (ECC SKA1/SKB1, Oracle GL_CODE_COMBINATIONS segments) is mapped to an S/4 GL account. The agent proposes the mapping, a person approves it, and it is stored as an xref table. Every source account must be mapped or explicitly excluded.
+2. **Trial balance comparison.** For the cutover date or period, compare each **company code × GL account × currency** total (and profit center / segment where relevant). The source side comes from ECC FAGLFLEXT/GLT0 or Oracle GL_BALANCES. The S/4 side comes from ACDOCA, through released CDS views or APIs. We show differences in both document and local currency.
+3. **Balance sheet and P&L roll-up.** Accounts are grouped by financial statement version, so totals for assets, liabilities, equity, revenue and expense can be compared side by side. We also check that assets = liabilities + equity in S/4 after the load.
+4. **Subledger to GL tie-out:**
+   - Open AR (customer) and open AP (vendor) item totals are checked against their reconciliation accounts.
+   - Inventory value is checked against the inventory GL accounts.
+   - Fixed asset net book value is checked against the asset GL accounts.
+5. **Record-level checks** for master data: counts and checksums per object, plus field-level samples.
+6. **Reconciliation report:** an exportable PDF/Excel evidence pack per migration run with differences, explanations and sign-off. It is stored in the WORM audit container (§3.7).
+
+Reconciliation runs automatically after each transactional load. Any difference above a tolerance blocks the next wave and is flagged in the dashboard and in chat, where the agent helps find the cause (for example, an unmapped account, an FX rate difference, or rejected open items).
+
+---
+
 ## 5. Multi-tenancy
 
 - **v1 default: one Azure deployment per customer** (a single-tenant "stamp" in the customer's own subscription, or a dedicated subscription that we run). SAP customers usually require data residency and network isolation, and the self-hosted IR has to sit next to their SAP system anyway.
@@ -358,7 +404,7 @@ What happens when something changes:
 5. **Agent hosting.** Are you happy to self-host Microsoft Agent Framework in Container Apps for v1 (more control) rather than use Foundry Agent Service (less ops)?
 6. **Model and region.** Which Azure regions do customers need for data residency? That decides which Azure OpenAI models are available. Is any customer likely to ban sending even masked samples to an LLM? If so, we would need a "metadata-only" mode.
 7. **Transform authoring.** Is a declarative mapping spec (proposed by the LLM, executed by an engine) acceptable for v1, or do you want the agent to generate Python/Spark code from day one (sandboxed, with review)?
-8. **MVP sources: decided.** PB chose **SAP ECC** and **Oracle** for the MVP. This assumes Oracle means Oracle E-Business Suite (EBS) on an Oracle database. ECC is read through the ADF SAP Table connector. Oracle EBS is read through the ADF Oracle connector, using read-only access to the EBS base tables or APPS views. Still open: which migration objects come first (Business Partner, material, open items, GL balances, and so on)?
+8. **MVP sources: decided.** PB chose **SAP ECC** and **Oracle** for the MVP. This assumes Oracle means Oracle E-Business Suite (EBS) on an Oracle database. ECC is read through the ADF SAP Table connector. Oracle EBS is read through the ADF Oracle connector, using read-only access to the EBS base tables or APPS views. Object scope follows the master → dependent → transactional waves in §4a. Still open: which objects make the MVP cut within each wave?
 9. **Fabric vs Synapse.** For scale-out compute and analytics targets, should we standardise on **Microsoft Fabric**?
 10. **Free trial.** The site offers "Try for free". Should the trial run on a shared stamp with sample SAP data only (no customer connectivity)?
 
@@ -370,5 +416,6 @@ What happens when something changes:
 2. **Plan and preview on fixtures:** metadata search over a sample SAP metadata set, declarative plan, a transform engine on local Parquet fixtures, and the preview grid.
 3. **Approval gate:** approval service, fingerprinting, grants, and a load to Azure SQL. End-to-end tests cover approved, rejected and stale-approval cases.
 4. **Real source extracts (MVP: ECC + Oracle EBS):** ADF pipelines plus a self-hosted IR against an ECC sandbox (SAP Table connector) and an Oracle EBS sandbox (Oracle connector).
-5. **S/4HANA load:** Migration Cockpit staging-table loader and reconciliation.
-6. **Hardening:** private networking, PII masking, Prompt Shields, evals in CI, and Purview lineage.
+5. **S/4HANA load:** Migration Cockpit staging-table loader, migration object catalog and dependency DAG, xref tables, and the migration dashboard.
+6. **Financial reconciliation:** chart of accounts mapping, trial balance, balance sheet and P&L comparison, subledger tie-outs, and the evidence pack.
+7. **Hardening:** private networking, PII masking, Prompt Shields, evals in CI, and Purview lineage.
