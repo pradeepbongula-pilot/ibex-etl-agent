@@ -358,7 +358,7 @@ What happens when something changes:
 5. **Agent hosting.** Are you happy to self-host Microsoft Agent Framework in Container Apps for v1 (more control) rather than use Foundry Agent Service (less ops)?
 6. **Model and region.** Which Azure regions do customers need for data residency? That decides which Azure OpenAI models are available. Is any customer likely to ban sending even masked samples to an LLM? If so, we would need a "metadata-only" mode.
 7. **Transform authoring.** Is a declarative mapping spec (proposed by the LLM, executed by an engine) acceptable for v1, or do you want the agent to generate Python/Spark code from day one (sandboxed, with review)?
-8. **Non-SAP ERPs and objects.** Which legacy ERPs come up most often (for example, Oracle EBS, JD Edwards, Dynamics AX/NAV, Infor)? And which migration objects should we support first (Business Partner, material, open items, GL balances, and so on)?
+8. **MVP sources: decided.** PB chose **SAP ECC** and **Oracle** for the MVP. This assumes Oracle means Oracle E-Business Suite (EBS) on an Oracle database. ECC is read through the ADF SAP Table connector. Oracle EBS is read through the ADF Oracle connector, using read-only access to the EBS base tables or APPS views. Still open: which migration objects come first (Business Partner, material, open items, GL balances, and so on)?
 9. **Fabric vs Synapse.** For scale-out compute and analytics targets, should we standardise on **Microsoft Fabric**?
 10. **Free trial.** The site offers "Try for free". Should the trial run on a shared stamp with sample SAP data only (no customer connectivity)?
 
@@ -369,6 +369,6 @@ What happens when something changes:
 1. **Skeleton:** Bicep stamp (Container Apps, SQL, Cosmos, ADLS, Key Vault, Foundry), FastAPI with Entra auth, and a minimal chat UI streaming from an Agent Framework agent.
 2. **Plan and preview on fixtures:** metadata search over a sample SAP metadata set, declarative plan, a transform engine on local Parquet fixtures, and the preview grid.
 3. **Approval gate:** approval service, fingerprinting, grants, and a load to Azure SQL. End-to-end tests cover approved, rejected and stale-approval cases.
-4. **Real SAP extract:** ADF pipelines plus a self-hosted IR against an SAP sandbox, using the method chosen in Q1.
+4. **Real source extracts (MVP: ECC + Oracle EBS):** ADF pipelines plus a self-hosted IR against an ECC sandbox (SAP Table connector) and an Oracle EBS sandbox (Oracle connector).
 5. **S/4HANA load:** Migration Cockpit staging-table loader and reconciliation.
 6. **Hardening:** private networking, PII masking, Prompt Shields, evals in CI, and Purview lineage.
