@@ -1,0 +1,91 @@
+VENDOR_CONTACT_ID,VENDOR_SITE_ID,FIRST_NAME,LAST_NAME,EMAIL_ADDRESS,PHONE,INACTIVE_DATE,CREATION_DATE
+22001,21001,Sasha,Wagner,sasha.wagner@redwoodindustrialsupply.example.com,+49 69 9496903,,2016-08-29 19:13:19
+22002,21002,Jamie,Lambert,jamie.lambert@novaautomotive.example.com,+1 416 555 0198,,2014-10-06 00:17:05
+22003,21003,Elena,de Vries,elena.devries@keystoneautomotive.example.com,+33 1 99 85 97 77,,2020-01-27 17:54:06
+22004,21004,Morgan,Wagner,morgan.wagner@sentinelmanufacturing.example.com,+44 20 7946 0837,,2020-12-27 18:39:11
+22005,21005,Robin,Hughes,robin.hughes@vanguardpaper.example.com,+1 312 555 0190,,2015-08-21 10:32:41
+22006,21006,Lee,Bernard,lee.bernard@frontierlogistics.example.com,+1 312 555 0162,,2022-09-02 22:12:58
+22007,21007,Pat,Hughes,pat.hughes@deltapharma.example.com,+1 312 555 0186,,2010-10-27 09:24:28
+22008,21008,Kim,Bernard,kim.bernard@horizonelectronics.example.com,+49 69 9620918,,2012-01-28 19:17:53
+22009,21009,Taylor,Fischer,taylor.fischer@lakesideelectronics.example.com,+31 20 7160875,,2018-01-27 19:20:13
+22010,21010,Riley,de Vries,riley.devries@windsormedicaldevices.example.com,+1 312 555 0123,,2010-05-04 18:34:36
+22011,21011,Dana,Jansen,dana.jansen@oakridgeconstruction.example.com,+33 1 99 58 26 03,,2017-06-08 22:06:22
+22012,21012,Taylor,Garcia,taylor.garcia@libertypharma.example.com,+44 20 7946 0185,,2024-03-11 04:08:52
+22013,21013,Alex,Brown,alex.brown@brightwaterpharma.example.com,+1 312 555 0106,,2023-02-09 08:10:05
+22014,21014,Morgan,Fischer,morgan.fischer@unityelectronics.example.com,+44 20 7946 0134,,2019-03-01 23:30:51
+22015,21015,Robin,Schmidt,robin.schmidt@crescentlogistics.example.com,+49 69 9414545,,2014-12-05 20:33:32
+22016,21016,Kim,Lambert,kim.lambert@quantumpharma.example.com,+44 20 7946 0786,,2009-01-12 18:10:02
+22017,21017,Quinn,Schmidt,quinn.schmidt@summitchemicals.example.com,+1 312 555 0165,,2011-06-21 02:33:01
+22018,21018,Pat,Schmidt,pat.schmidt@acmelogistics.example.com,+1 312 555 0161,,2010-07-04 18:22:42
+22019,21019,Noor,Lambert,noor.lambert@keystonetextiles.example.com,+1 312 555 0121,,2024-11-27 21:54:10
+22020,21020,Casey,Meyer,casey.meyer@beaconchemicals.example.com,+49 69 9595034,,2019-02-07 17:40:16
+22021,21021,Taylor,Wagner,taylor.wagner@deltachemicals.example.com,+31 20 7970546,,2022-10-04 15:59:53
+22022,21022,Sam,Bernard,sam.bernard@tridentlogistics.example.com,+1 416 555 0167,,2011-08-19 10:58:31
+22023,21023,Taylor,Lambert,taylor.lambert@pioneerenergy.example.com,+49 69 9851276,,2013-02-19 05:13:20
+22024,21024,Taylor,Bernard,taylor.bernard@deltalogistics.example.com,+44 20 7946 0311,,2009-09-10 18:08:11
+22025,21025,Lee,Jansen,lee.jansen@oakridgepackaging.example.com,+44 20 7946 0312,,2010-08-04 15:29:05
+22026,21026,Jordan,Bernard,jordan.bernard@copperfieldmetals.example.com,+1 416 555 0138,,2013-06-21 02:41:12
+22027,21027,Alex,Meyer,alex.meyer@highlandindustrialsupply.example.com,+49 69 9596422,,2020-04-26 10:47:54
+22028,21028,Alex,Wagner,alex.wagner@prairieelectronics.example.com,+1 312 555 0124,,2020-09-03 10:19:47
+22029,21029,Sam,Smith,sam.smith@northwindlogistics.example.com,+1 416 555 0138,,2012-03-17 23:25:49
+22030,21030,Alex,Wagner,alex.wagner@copperfieldenergy.example.com,+1 312 555 0103,,2012-11-26 04:26:26
+22031,21031,Kim,Smith,kim.smith@falconchemicals.example.com,+44 20 7946 0104,,2022-05-18 07:32:28
+22032,21032,Avery,Clark,avery.clark@keystonepackaging.example.com,+1 312 555 0120,,2019-11-14 01:30:43
+22033,21033,Chris,Lambert,chris.lambert@titanmedicaldevices.example.com,+44 20 7946 0268,,2017-06-19 18:33:23
+22034,21034,Sam,Patel,sam.patel@zenithenergy.example.com,+49 69 9990516,,2011-05-30 22:24:23
+22035,21035,Pat,Schmidt,pat.schmidt@tridentindustrialsupply.example.com,+33 1 99 32 83 48,,2013-02-24 00:42:57
+22036,21036,Elena,Martin,elena.martin@meridianelectronics.example.com,+1 416 555 0149,,2013-09-28 08:28:22
+22037,21037,Pat,Patel,pat.patel@horizonchemicals.example.com,+1 312 555 0190,,2010-09-23 03:34:50
+22038,21038,Riley,Jansen,riley.jansen@sterlingfoods.example.com,+1 312 555 0120,,2015-02-14 05:58:28
+22039,21039,Elena,Meyer,elena.meyer@titanautomotive.example.com,+33 1 99 27 41 17,,2017-05-24 00:34:49
+22040,21040,Noor,Lambert,noor.lambert@sentinellogistics.example.com,+49 69 9536127,,2016-05-04 03:11:57
+22041,21041,Chris,Jansen,chris.jansen@cascadefoods.example.com,+1 416 555 0124,,2018-09-29 08:22:58
+22042,21042,Quinn,Lambert,quinn.lambert@beaconplastics.example.com,+44 20 7946 0616,,2013-04-29 00:21:19
+22043,21043,Lee,Bernard,lee.bernard@highlandengineering.example.com,+33 1 99 12 89 65,,2023-07-04 22:19:50
+22044,21044,Taylor,Fischer,taylor.fischer@crescenttooling.example.com,+1 416 555 0109,,2008-02-04 21:18:01
+22045,21045,Jordan,Schmidt,jordan.schmidt@vertexindustrialsupply.example.com,+31 20 7474175,,2018-11-08 01:20:44
+22046,21046,Lee,Wilson,lee.wilson@cobaltautomotive.example.com,+31 20 7839225,,2016-01-21 16:11:10
+22047,21047,Jordan,Schmidt,accounts.payable@,+33 1 99 44 67 04,,2016-07-12 22:31:41
+22048,21048,Quinn,Wilson,quinn.wilson@zenithpaper.example.com,+1 312 555 0140,,2014-01-26 14:36:08
+22049,21049,Elena,Wagner,elena.wagner@copperfieldplastics.example.com,+33 1 99 72 77 38,,2009-01-30 22:58:52
+22050,21050,Jamie,Smith,jamie.smith@vanguardindustrialsupply.example.com,+44 20 7946 0981,,2024-07-28 18:18:04
+22051,21051,Chris,Jansen,chris.jansen@apexelectronics.example.com,+1 312 555 0125,,2010-02-09 20:41:55
+22052,21052,Taylor,Brown,taylor.brown@windsorconstruction.example.com,+31 20 7107983,,2010-07-21 14:49:22
+22053,21053,Sasha,Lambert,sasha.lambert@vertexmanufacturing.example.com,+1 312 555 0184,,2018-09-26 16:39:30
+22054,21054,Quinn,Martin,quinn.martin@novaelectronics.example.com,+49 69 9706734,,2021-07-26 08:02:05
+22055,21055,Jordan,Dubois,jordan.dubois@zenithfoods.example.com,+44 20 7946 0828,,2012-10-22 07:17:23
+22056,21056,Casey,Hughes,casey.hughes@westfieldchemicals.example.com,+1 312 555 0198,,2014-06-22 09:00:05
+22057,21057,Robin,Dubois,robin.dubois@harborautomotive.example.com,+1 312 555 0161,,2009-09-14 02:16:04
+22058,21058,Sasha,Wilson,sasha.wilson@falconengineering.example.com,+1 312 555 0152,,2010-01-02 02:27:42
+22059,21059,Casey,Clark,casey.clark@copperfieldpharma.example.com,+1 312 555 0169,,2021-01-03 00:21:40
+22060,21060,Elena,Jansen,elena.jansen@summittextiles.example.com,+31 20 7603920,,2022-10-22 10:28:50
+22061,21061,Noor,Garcia,noor.garcia@northwindautomotive.example.com,+1 416 555 0113,,2019-11-30 01:36:45
+22062,21062,Elena,Wagner,elena.wagner@apexmedicaldevices.example.com,+1 312 555 0179,,2017-10-08 07:43:55
+22063,21063,Casey,Brown,casey.brown@brightwaterengineering.example.com,+33 1 99 28 27 09,,2023-05-26 09:00:47
+22064,21064,Sasha,Meyer,sasha.meyer@keystonefoods.example.com,+1 312 555 0131,,2021-02-10 05:11:43
+22065,21065,Kim,de Vries,kim.devries@acmefoods.example.com,+44 20 7946 0411,,2013-07-27 06:13:48
+22066,21066,Sam,Visser,sam.visser@deltaelectronics.example.com,+44 20 7946 0649,,2014-08-05 00:15:16
+22067,21067,Sasha,Clark,sasha.clark@frontierfoods.example.com,+49 69 9492693,,2023-02-20 19:11:02
+22068,21068,Mika,Fischer,mika.fischer@cobaltplastics.example.com,+1 312 555 0151,,2015-08-11 15:11:38
+22069,21069,Morgan,Schmidt,morgan.schmidt@copperfieldconstruction.example.com,+1 312 555 0111,,2011-01-05 12:08:34
+22070,21070,Jordan,Wilson,jordan.wilson@northwindconstruction.example.com,+44 20 7946 0945,,2019-06-20 07:23:18
+22071,21071,Casey,Wilson,casey.wilson@unitypharma.example.com,+33 1 99 97 10 75,,2024-04-11 16:48:59
+22072,21072,Avery,Smith,avery.smith@redwoodtextiles.example.com,+44 20 7946 0400,,2012-10-21 02:55:48
+22073,21073,Morgan,Hughes,morgan.hughes@brightwatertextiles.example.com,+44 20 7946 0084,,2011-09-22 19:46:54
+22074,21074,Riley,Bernard,riley.bernard@titanengineering.example.com,+1 312 555 0157,,2011-01-29 04:37:05
+22075,21075,Pat,Fischer,pat.fischer@keystonemetals.example.com,+1 312 555 0119,,2021-06-22 02:11:53
+22076,21076,Alex,Hughes,alex.hughes@summitautomotive.example.com,+1 312 555 0117,,2015-09-19 21:48:06
+22077,21077,Noor,Meyer,noor.meyer@libertylogistics.example.com,+44 20 7946 0727,,2017-08-12 02:21:24
+22078,21078,Noor,Meyer,noor.meyer@silverlinepackaging.example.com,+31 20 7537337,,2017-11-26 04:06:11
+22079,21079,Kim,Martin,kim.martin@bluewatermedicaldevices.example.com,+1 312 555 0175,,2008-09-05 05:33:34
+22080,21080,Jordan,Brown,j.smith at example.com,+1 312 555 0147,,2021-10-31 12:25:36
+22081,21081,Kim,Dubois,kim.dubois@evergreenlogistics.example.com,+49 69 9712007,,2018-03-04 17:33:49
+22082,21082,Sasha,Dubois,sasha.dubois@granitechemicals.example.com,+1 312 555 0194,,2012-07-19 03:10:58
+22083,21083,Taylor,Wagner,taylor.wagner@quantumelectronics.example.com,+1 312 555 0122,,2017-12-30 17:39:19
+22084,21084,Casey,Martin,casey.martin@oakridgemetals.example.com,+1 312 555 0161,,2013-05-10 00:38:40
+22085,21085,Sam,Wagner,sam.wagner@keystoneindustrialsupply.example.com,+49 69 9506917,,2011-05-07 00:12:56
+22086,21086,Pat,Martin,pat.martin@deltaindustrialsupply.example.com,+1 312 555 0162,,2023-11-03 13:00:31
+22087,21087,Dana,Clark,dana.clark@zenithpackaging.example.com,+44 20 7946 0219,,2023-11-21 04:15:11
+22088,21088,Kim,Meyer,kim.meyer@sentinel.example.com,+31 20 7429831,,2019-03-12 01:06:57
+22089,21089,Casey,Jansen,casey.jansen@northwindautomotive.example.com,+1 416 555 0103,,2012-04-20 16:34:54
+22090,21090,Kim,Martin,kim.martin@vanguardindustrialsupply.example.com,+44 20 7946 0203,,2019-09-17 18:15:25

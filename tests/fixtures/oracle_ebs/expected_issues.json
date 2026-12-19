@@ -1,0 +1,1404 @@
+{
+  "source_system": "Oracle E-Business Suite R12 (synthetic)",
+  "generator": "tests/fixtures/oracle_ebs/generate.py",
+  "seed": 42,
+  "parameters": {
+    "customers": 150,
+    "suppliers": 80,
+    "items": 300
+  },
+  "row_counts": {
+    "HZ_PARTIES": 244,
+    "HZ_CUST_ACCOUNTS": 162,
+    "HZ_LOCATIONS": 287,
+    "HZ_PARTY_SITES": 287,
+    "HZ_CUST_ACCT_SITES_ALL": 205,
+    "HZ_CUST_SITE_USES_ALL": 367,
+    "AP_SUPPLIERS": 90,
+    "AP_SUPPLIER_SITES_ALL": 90,
+    "AP_SUPPLIER_CONTACTS": 90,
+    "CE_BANK_BRANCHES_V": 20,
+    "IBY_EXT_BANK_ACCOUNTS": 119,
+    "IBY_ACCOUNT_OWNERS": 119,
+    "MTL_PARAMETERS": 4,
+    "MTL_UNITS_OF_MEASURE": 16,
+    "MTL_UOM_CONVERSIONS": 108,
+    "MTL_CATEGORIES_B": 15,
+    "MTL_SYSTEM_ITEMS_B": 851,
+    "MTL_SYSTEM_ITEMS_TL": 1700,
+    "MTL_ITEM_CATEGORIES": 308
+  },
+  "reference": {
+    "operating_units": {
+      "101": "Ibex US Operations",
+      "102": "Ibex UK Operations",
+      "103": "Ibex EU Operations"
+    },
+    "inventory_orgs": {
+      "MST": {
+        "organization_id": 100,
+        "country": "US"
+      },
+      "CHI": {
+        "organization_id": 201,
+        "country": "US"
+      },
+      "MAN": {
+        "organization_id": 202,
+        "country": "GB"
+      },
+      "FRA": {
+        "organization_id": 203,
+        "country": "DE"
+      }
+    },
+    "payment_terms": {
+      "10001": "Net 30",
+      "10002": "Net 45",
+      "10003": "Net 60",
+      "10004": "Immediate"
+    }
+  },
+  "issue_counts": {
+    "BP-DUP-01": 3,
+    "BP-DUP-02": 2,
+    "BP-DUP-03": 1,
+    "BP-CV-01": 5,
+    "BP-CV-02": 3,
+    "BP-DUP-04": 2,
+    "BANK-01": 3,
+    "BANK-02": 1,
+    "BANK-03": 2,
+    "BANK-04": 1,
+    "BANK-05": 2,
+    "BANK-06": 1,
+    "BANK-07": 1,
+    "BANK-08": 1,
+    "ADDR-01": 2,
+    "ADDR-02": 2,
+    "ADDR-03": 2,
+    "ADDR-04": 1,
+    "TAX-01": 3,
+    "NAME-01": 3,
+    "STATUS-01": 5,
+    "STATUS-02": 3,
+    "REF-01": 1,
+    "REF-02": 1,
+    "EMAIL-01": 2,
+    "MAT-DUP-01": 6,
+    "MAT-DUP-02": 1,
+    "UOM-01": 3,
+    "UOM-02": 1,
+    "UOM-03": 3,
+    "UOM-04": 1,
+    "UOM-05": 4,
+    "MAT-Q-01": 1,
+    "MAT-Q-02": 2,
+    "MAT-Q-03": 1,
+    "MAT-Q-04": 1,
+    "MAT-Q-05": 1,
+    "MAT-REF-01": 1,
+    "MAT-REF-02": 1
+  },
+  "issues": [
+    {
+      "issue_id": "BP-DUP-01",
+      "category": "duplicate",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1088,
+          1231
+        ]
+      },
+      "description": "Same customer entered twice: same tax ID 38-4163894, name 'Windsor Textiles LLC' vs 'WINDSOR TEXTILES, LLC.', same address written differently.",
+      "expected_action": "merge into one BP (high confidence, tax ID match)"
+    },
+    {
+      "issue_id": "BP-DUP-01",
+      "category": "duplicate",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1067,
+          1232
+        ]
+      },
+      "description": "Same customer entered twice: same tax ID 98-0461849, name 'Valley Chemicals Inc' vs 'Valley Chemicals Incorporated', same address written differently.",
+      "expected_action": "merge into one BP (high confidence, tax ID match)"
+    },
+    {
+      "issue_id": "BP-DUP-01",
+      "category": "duplicate",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1038,
+          1233
+        ]
+      },
+      "description": "Same customer entered twice: same tax ID FR28679087406, name 'Zenith Logistics SARL' vs 'Zenith Log. SARL', same address written differently.",
+      "expected_action": "merge into one BP (high confidence, tax ID match)"
+    },
+    {
+      "issue_id": "BP-DUP-02",
+      "category": "duplicate",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1093,
+          1234
+        ]
+      },
+      "description": "Likely duplicate with no tax ID on one side: 'Evergreen Chemicals plc' vs 'Evregreen Chemicals plc' (name typo), identical street and postal code.",
+      "expected_action": "send to duplicate review queue (medium confidence)"
+    },
+    {
+      "issue_id": "BP-DUP-02",
+      "category": "duplicate",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1101,
+          1235
+        ]
+      },
+      "description": "Likely duplicate with no tax ID on one side: 'Orion Automotive LLC' vs 'Oroin Automotive LLC' (name typo), identical street and postal code.",
+      "expected_action": "send to duplicate review queue (medium confidence)"
+    },
+    {
+      "issue_id": "BP-DUP-03",
+      "category": "duplicate",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1066,
+          1236,
+          1237
+        ]
+      },
+      "description": "Three records for the same customer 'Frontier Electronics Corp' (two share the tax ID, one has none).",
+      "expected_action": "merge cluster into one BP; keep all three source keys in the xref"
+    },
+    {
+      "issue_id": "BP-CV-01",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1092
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3092
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20081
+        ]
+      },
+      "description": "'Evergreen Logistics GmbH' is a customer and a supplier on the same HZ party.",
+      "expected_action": "one BP with customer and supplier roles"
+    },
+    {
+      "issue_id": "BP-CV-01",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1051
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3051
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20082
+        ]
+      },
+      "description": "'Granite Chemicals Inc' is a customer and a supplier on the same HZ party.",
+      "expected_action": "one BP with customer and supplier roles"
+    },
+    {
+      "issue_id": "BP-CV-01",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1106
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3106
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20083
+        ]
+      },
+      "description": "'Quantum Electronics Corp' is a customer and a supplier on the same HZ party.",
+      "expected_action": "one BP with customer and supplier roles"
+    },
+    {
+      "issue_id": "BP-CV-01",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1004
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3004
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20084
+        ]
+      },
+      "description": "'Oakridge Metals Corp' is a customer and a supplier on the same HZ party.",
+      "expected_action": "one BP with customer and supplier roles"
+    },
+    {
+      "issue_id": "BP-CV-01",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1054
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3054
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20085
+        ]
+      },
+      "description": "'Keystone Industrial Supply AG' is a customer and a supplier on the same HZ party.",
+      "expected_action": "one BP with customer and supplier roles"
+    },
+    {
+      "issue_id": "BP-CV-02",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1136,
+          1238
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20086
+        ]
+      },
+      "description": "Customer 'Delta Industrial Supply Inc' and supplier 'Delta Industrial Supply Incorporated' share tax ID 94-7226016 but sit on different parties.",
+      "expected_action": "merge into one BP with customer and supplier roles (tax ID match)"
+    },
+    {
+      "issue_id": "BP-CV-02",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1124,
+          1239
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20087
+        ]
+      },
+      "description": "Customer 'Zenith Packaging Ltd' and supplier 'ZENITH PACKAGING, LTD.' share tax ID GB566383615 but sit on different parties.",
+      "expected_action": "merge into one BP with customer and supplier roles (tax ID match)"
+    },
+    {
+      "issue_id": "BP-CV-02",
+      "category": "customer_vendor",
+      "object": "business_partner",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1120,
+          1240
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20088
+        ]
+      },
+      "description": "Customer 'Sentinel Chemicals B.V.' and supplier 'Sentinel Chemicals' share tax ID NL517028140B01 but sit on different parties.",
+      "expected_action": "merge into one BP with customer and supplier roles (tax ID match)"
+    },
+    {
+      "issue_id": "BP-DUP-04",
+      "category": "duplicate",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20061,
+          20089
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1211,
+          1241
+        ]
+      },
+      "description": "Supplier set up twice: 'Northwind Automotive Ltd' and 'NORTHWIND AUTOMOTIVE, LTD.' share tax ID 423885652RT0001.",
+      "expected_action": "merge into one BP; check both bank accounts before choosing the survivor"
+    },
+    {
+      "issue_id": "BP-DUP-04",
+      "category": "duplicate",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20050,
+          20090
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1200,
+          1242
+        ]
+      },
+      "description": "Supplier set up twice: 'Vanguard Industrial Supply plc' and 'Vanguard Industrial Supply PLC' share tax ID GB873682691.",
+      "expected_action": "merge into one BP; check both bank accounts before choosing the survivor"
+    },
+    {
+      "issue_id": "BANK-01",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610097
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20070
+        ]
+      },
+      "description": "IBAN GB54PNBS39537667772266 fails the mod-97 check (transposed digits).",
+      "expected_action": "reject bank detail; ask the business for the correct IBAN"
+    },
+    {
+      "issue_id": "BANK-01",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610050
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20023
+        ]
+      },
+      "description": "IBAN DE64870112261110961798 fails the mod-97 check (transposed digits).",
+      "expected_action": "reject bank detail; ask the business for the correct IBAN"
+    },
+    {
+      "issue_id": "BANK-01",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610087
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20060
+        ]
+      },
+      "description": "IBAN NL53PLHD1460745553 fails the mod-97 check (transposed digits).",
+      "expected_action": "reject bank detail; ask the business for the correct IBAN"
+    },
+    {
+      "issue_id": "BANK-02",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610082
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20055
+        ]
+      },
+      "description": "IBAN starts with DE but the account country and bank branch are GB.",
+      "expected_action": "reject bank detail"
+    },
+    {
+      "issue_id": "BANK-03",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610059
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20032
+        ]
+      },
+      "description": "Bank account has neither an account number nor an IBAN.",
+      "expected_action": "reject bank detail; load the BP without it and flag for follow-up"
+    },
+    {
+      "issue_id": "BANK-03",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610042
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20015
+        ]
+      },
+      "description": "Bank account has neither an account number nor an IBAN.",
+      "expected_action": "reject bank detail; load the BP without it and flag for follow-up"
+    },
+    {
+      "issue_id": "BANK-04",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610048,
+          610041
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20021,
+          20014
+        ]
+      },
+      "description": "Unrelated suppliers 'Delta Chemicals B.V.' and 'Unity Electronics plc' have the same IBAN.",
+      "expected_action": "block both for review (possible fraud or copy error); do not merge the suppliers"
+    },
+    {
+      "issue_id": "BANK-05",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "warning",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610030
+        ]
+      },
+      "description": "IBAN stored with spaces and in lower case. Valid after cleaning.",
+      "expected_action": "fix: strip spaces and upper-case"
+    },
+    {
+      "issue_id": "BANK-05",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "warning",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610105
+        ]
+      },
+      "description": "IBAN stored with spaces and in lower case. Valid after cleaning.",
+      "expected_action": "fix: strip spaces and upper-case"
+    },
+    {
+      "issue_id": "BANK-06",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "CE_BANK_BRANCHES_V.BRANCH_PARTY_ID": [
+          600028
+        ],
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610118
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20027
+        ]
+      },
+      "description": "Bank branch BIC 'RHHB DE HH' has spaces and is not 8 or 11 characters.",
+      "expected_action": "fix the BIC if the intent is clear (BANK-06), otherwise reject the bank detail"
+    },
+    {
+      "issue_id": "BANK-07",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "error",
+      "keys": {
+        "CE_BANK_BRANCHES_V.BRANCH_PARTY_ID": [
+          600029
+        ],
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610119
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20079
+        ]
+      },
+      "description": "US routing number 602508262 fails the ABA checksum.",
+      "expected_action": "fix the BIC if the intent is clear (BANK-06), otherwise reject the bank detail"
+    },
+    {
+      "issue_id": "BANK-08",
+      "category": "bank",
+      "object": "business_partner_supplier",
+      "severity": "warning",
+      "keys": {
+        "IBY_EXT_BANK_ACCOUNTS.EXT_BANK_ACCOUNT_ID": [
+          610068
+        ],
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20041
+        ]
+      },
+      "description": "Active supplier's only bank account was end-dated in 2021.",
+      "expected_action": "do not migrate the expired account; flag supplier as having no valid bank"
+    },
+    {
+      "issue_id": "ADDR-01",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7103
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1083
+        ]
+      },
+      "description": "Country is 'Germany' instead of the ISO code 'DE'.",
+      "expected_action": "fix: map to 'DE'"
+    },
+    {
+      "issue_id": "ADDR-01",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7180
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1143
+        ]
+      },
+      "description": "Country is 'United States' instead of the ISO code 'US'.",
+      "expected_action": "fix: map to 'US'"
+    },
+    {
+      "issue_id": "ADDR-02",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7178
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1142
+        ]
+      },
+      "description": "Postal code is missing; it is mandatory for this country in S/4.",
+      "expected_action": "reject until fixed"
+    },
+    {
+      "issue_id": "ADDR-02",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7166
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1134
+        ]
+      },
+      "description": "Postal code is missing; it is mandatory for this country in S/4.",
+      "expected_action": "reject until fixed"
+    },
+    {
+      "issue_id": "ADDR-03",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7010
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1009
+        ]
+      },
+      "description": "Postal code '6031' does not match the DE format.",
+      "expected_action": "reject until fixed"
+    },
+    {
+      "issue_id": "ADDR-03",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7165
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1133
+        ]
+      },
+      "description": "Postal code '1012AB-X' does not match the NL format.",
+      "expected_action": "reject until fixed"
+    },
+    {
+      "issue_id": "ADDR-04",
+      "category": "address",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_LOCATIONS.LOCATION_ID": [
+          7058
+        ],
+        "HZ_PARTIES.PARTY_ID": [
+          1047
+        ]
+      },
+      "description": "US address has no state (region is mandatory for US in S/4).",
+      "expected_action": "fix: derive state from the postal code, then confirm"
+    },
+    {
+      "issue_id": "TAX-01",
+      "category": "tax_id",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1034
+        ]
+      },
+      "description": "Tax ID 'DE12345678' is not a valid DE format.",
+      "expected_action": "reject the tax number; keep the BP for review"
+    },
+    {
+      "issue_id": "TAX-01",
+      "category": "tax_id",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1008
+        ]
+      },
+      "description": "Tax ID 'GB12345678O' is not a valid GB format.",
+      "expected_action": "reject the tax number; keep the BP for review"
+    },
+    {
+      "issue_id": "TAX-01",
+      "category": "tax_id",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1033
+        ]
+      },
+      "description": "Tax ID '123456789' is not a valid US format.",
+      "expected_action": "reject the tax number; keep the BP for review"
+    },
+    {
+      "issue_id": "NAME-01",
+      "category": "cleansing",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1125
+        ]
+      },
+      "description": "Name '  Sterling Electronics B.V. ' needs trimming or case normalisation.",
+      "expected_action": "fix: trim, collapse spaces, title case"
+    },
+    {
+      "issue_id": "NAME-01",
+      "category": "cleansing",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1141
+        ]
+      },
+      "description": "Name 'DELTA  TOOLING LLC' needs trimming or case normalisation.",
+      "expected_action": "fix: trim, collapse spaces, title case"
+    },
+    {
+      "issue_id": "NAME-01",
+      "category": "cleansing",
+      "object": "business_partner_customer",
+      "severity": "warning",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1130
+        ]
+      },
+      "description": "Name 'Crescent Construction plc.' needs trimming or case normalisation.",
+      "expected_action": "fix: trim, collapse spaces, title case"
+    },
+    {
+      "issue_id": "STATUS-01",
+      "category": "scope",
+      "object": "business_partner_customer",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1043
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3043
+        ]
+      },
+      "description": "Inactive customer (party and account STATUS = 'I').",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-01",
+      "category": "scope",
+      "object": "business_partner_customer",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1127
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3127
+        ]
+      },
+      "description": "Inactive customer (party and account STATUS = 'I').",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-01",
+      "category": "scope",
+      "object": "business_partner_customer",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1116
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3116
+        ]
+      },
+      "description": "Inactive customer (party and account STATUS = 'I').",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-01",
+      "category": "scope",
+      "object": "business_partner_customer",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1102
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3102
+        ]
+      },
+      "description": "Inactive customer (party and account STATUS = 'I').",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-01",
+      "category": "scope",
+      "object": "business_partner_customer",
+      "severity": "info",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1041
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3041
+        ]
+      },
+      "description": "Inactive customer (party and account STATUS = 'I').",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-02",
+      "category": "scope",
+      "object": "business_partner_supplier",
+      "severity": "info",
+      "keys": {
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20062
+        ]
+      },
+      "description": "Supplier end-dated in 2020 and disabled.",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-02",
+      "category": "scope",
+      "object": "business_partner_supplier",
+      "severity": "info",
+      "keys": {
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20077
+        ]
+      },
+      "description": "Supplier end-dated in 2020 and disabled.",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "STATUS-02",
+      "category": "scope",
+      "object": "business_partner_supplier",
+      "severity": "info",
+      "keys": {
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20043
+        ]
+      },
+      "description": "Supplier end-dated in 2020 and disabled.",
+      "expected_action": "exclude from migration scope"
+    },
+    {
+      "issue_id": "REF-01",
+      "category": "referential",
+      "object": "business_partner_customer",
+      "severity": "error",
+      "keys": {
+        "HZ_CUST_ACCT_SITES_ALL.CUST_ACCT_SITE_ID": [
+          9030
+        ]
+      },
+      "description": "Account site points to PARTY_SITE_ID 899999, which does not exist in HZ_PARTY_SITES.",
+      "expected_action": "reject the site; the BP has no valid bill-to address"
+    },
+    {
+      "issue_id": "REF-02",
+      "category": "referential",
+      "object": "business_partner_supplier",
+      "severity": "warning",
+      "keys": {
+        "AP_SUPPLIERS.VENDOR_ID": [
+          20046
+        ]
+      },
+      "description": "Supplier has no pay site, so there is no address to pay to.",
+      "expected_action": "flag; supplier can be loaded for purchasing only after review"
+    },
+    {
+      "issue_id": "EMAIL-01",
+      "category": "cleansing",
+      "object": "business_partner_supplier",
+      "severity": "warning",
+      "keys": {
+        "AP_SUPPLIER_CONTACTS.VENDOR_CONTACT_ID": [
+          22047
+        ]
+      },
+      "description": "Contact email 'accounts.payable@' is not a valid address.",
+      "expected_action": "drop the email and flag"
+    },
+    {
+      "issue_id": "EMAIL-01",
+      "category": "cleansing",
+      "object": "business_partner_supplier",
+      "severity": "warning",
+      "keys": {
+        "AP_SUPPLIER_CONTACTS.VENDOR_CONTACT_ID": [
+          22080
+        ]
+      },
+      "description": "Contact email 'j.smith at example.com' is not a valid address.",
+      "expected_action": "drop the email and flag"
+    },
+    {
+      "issue_id": "MAT-DUP-01",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2220,
+          2301,
+          2302
+        ]
+      },
+      "description": "Same part under 3 item numbers (FST-10049, FST-10083, FST-10084): 'BOLT HEX M10X50 ZINC PLATED' | 'Hex Bolt M10 x 50mm Zinc-Plated' | 'BOLT,HEX,M10X50,ZN PL'",
+      "expected_action": "send to duplicate review queue; merge to one product and keep all item numbers in the xref"
+    },
+    {
+      "issue_id": "MAT-DUP-01",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2303,
+          2304
+        ]
+      },
+      "description": "Same part under 2 item numbers (BRG-10026, BRG-10027): 'BEARING BALL 6204 2RS' | 'BALL BEARING 6204-2RS SEALED'",
+      "expected_action": "send to duplicate review queue; merge to one product and keep all item numbers in the xref"
+    },
+    {
+      "issue_id": "MAT-DUP-01",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2199,
+          2305,
+          2306
+        ]
+      },
+      "description": "Same part under 3 item numbers (FG-10048, FG-10070, FG-10071): 'MOTOR AC 5.5KW 4POLE IE3' | 'AC MOTOR 5,5 KW 4-POLE IE3' | 'ELEC MOTOR 5.5 KW 4P IE3 EFF'",
+      "expected_action": "send to duplicate review queue; merge to one product and keep all item numbers in the xref"
+    },
+    {
+      "issue_id": "MAT-DUP-01",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2202,
+          2307
+        ]
+      },
+      "description": "Same part under 2 item numbers (FG-10049, FG-10072): 'VALVE BALL DN25 PN40 SS316' | 'BALL VALVE 1IN DN25 PN40 SS 316'",
+      "expected_action": "send to duplicate review queue; merge to one product and keep all item numbers in the xref"
+    },
+    {
+      "issue_id": "MAT-DUP-01",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2073,
+          2308
+        ]
+      },
+      "description": "Same part under 2 item numbers (CHM-10006, CHM-10022): 'SOLVENT ISOPROPANOL 99% 5L' | 'IPA ISOPROPYL ALCOHOL 99 PCT 5 LTR'",
+      "expected_action": "send to duplicate review queue; merge to one product and keep all item numbers in the xref"
+    },
+    {
+      "issue_id": "MAT-DUP-01",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2309,
+          2310
+        ]
+      },
+      "description": "Same part under 2 item numbers (ELC-10056, ELC-10057): 'CABLE CU 3C 2.5MM2 PVC SHEATHED' | 'CABLE COPPER 3 CORE 2.5 SQMM PVC'",
+      "expected_action": "send to duplicate review queue; merge to one product and keep all item numbers in the xref"
+    },
+    {
+      "issue_id": "MAT-DUP-02",
+      "category": "duplicate",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2228,
+          2311
+        ]
+      },
+      "description": "Item numbers 'BRG-10017' and 'brg-10017 ' differ only by case and a trailing space, with the same description.",
+      "expected_action": "merge; S/4 product numbers are upper case"
+    },
+    {
+      "issue_id": "UOM-01",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2190
+        ]
+      },
+      "description": "Primary UoM 'Ea' is not defined in MTL_UNITS_OF_MEASURE.",
+      "expected_action": "fix: value-map to EA (S/4 'PC' or 'EA') after confirmation"
+    },
+    {
+      "issue_id": "UOM-01",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2076
+        ]
+      },
+      "description": "Primary UoM 'EACH' is not defined in MTL_UNITS_OF_MEASURE.",
+      "expected_action": "fix: value-map to EA (S/4 'PC' or 'EA') after confirmation"
+    },
+    {
+      "issue_id": "UOM-01",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2045
+        ]
+      },
+      "description": "Primary UoM 'PC' is not defined in MTL_UNITS_OF_MEASURE.",
+      "expected_action": "fix: value-map to EA (S/4 'PC' or 'EA') after confirmation"
+    },
+    {
+      "issue_id": "UOM-02",
+      "category": "uom",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2161,
+          2011,
+          2061,
+          2144
+        ]
+      },
+      "description": "Items use legacy UoM 'PCS', which converts 1:1 to 'EA'. Two codes for one unit.",
+      "expected_action": "value-map PCS and EA to the same S/4 unit"
+    },
+    {
+      "issue_id": "UOM-03",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2269
+        ],
+        "MTL_SYSTEM_ITEMS_B.ORGANIZATION_ID": [
+          100,
+          201
+        ]
+      },
+      "description": "Item FST-10065 has primary UoM BX in the master org but EA in org 201.",
+      "expected_action": "use the master org UoM as base unit; convert org-level quantities with the item's BX conversion"
+    },
+    {
+      "issue_id": "UOM-03",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2260
+        ],
+        "MTL_SYSTEM_ITEMS_B.ORGANIZATION_ID": [
+          100,
+          201
+        ]
+      },
+      "description": "Item FST-10061 has primary UoM BX in the master org but EA in org 201.",
+      "expected_action": "use the master org UoM as base unit; convert org-level quantities with the item's BX conversion"
+    },
+    {
+      "issue_id": "UOM-03",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2215
+        ],
+        "MTL_SYSTEM_ITEMS_B.ORGANIZATION_ID": [
+          100,
+          203
+        ]
+      },
+      "description": "Item FST-10048 has primary UoM BX in the master org but EA in org 203.",
+      "expected_action": "use the master org UoM as base unit; convert org-level quantities with the item's BX conversion"
+    },
+    {
+      "issue_id": "UOM-04",
+      "category": "uom",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2098,
+          2102
+        ]
+      },
+      "description": "Primary UoM is Case (CS) but there is no item-specific conversion in MTL_UOM_CONVERSIONS, so quantities cannot be converted.",
+      "expected_action": "reject until the business supplies the case size"
+    },
+    {
+      "issue_id": "UOM-05",
+      "category": "uom",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2116
+        ]
+      },
+      "description": "Weight UoM 'kg' is not a defined code (expected KG or LB).",
+      "expected_action": "fix: value-map kg/Kg to KG and LBS to LB"
+    },
+    {
+      "issue_id": "UOM-05",
+      "category": "uom",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2094
+        ]
+      },
+      "description": "Weight UoM 'Kg' is not a defined code (expected KG or LB).",
+      "expected_action": "fix: value-map kg/Kg to KG and LBS to LB"
+    },
+    {
+      "issue_id": "UOM-05",
+      "category": "uom",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2047
+        ]
+      },
+      "description": "Weight UoM 'LBS' is not a defined code (expected KG or LB).",
+      "expected_action": "fix: value-map kg/Kg to KG and LBS to LB"
+    },
+    {
+      "issue_id": "UOM-05",
+      "category": "uom",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2057
+        ]
+      },
+      "description": "Weight UoM 'LBS' is not a defined code (expected KG or LB).",
+      "expected_action": "fix: value-map kg/Kg to KG and LBS to LB"
+    },
+    {
+      "issue_id": "MAT-Q-01",
+      "category": "mandatory",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2255
+        ]
+      },
+      "description": "Item has no description (mandatory in S/4).",
+      "expected_action": "reject until fixed"
+    },
+    {
+      "issue_id": "MAT-Q-02",
+      "category": "validity",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2096
+        ]
+      },
+      "description": "Stocked item has unit weight 0.",
+      "expected_action": "warn; clear the weight if it is unknown"
+    },
+    {
+      "issue_id": "MAT-Q-02",
+      "category": "validity",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2055
+        ]
+      },
+      "description": "Stocked item has unit weight -1.5.",
+      "expected_action": "warn; clear the weight if it is unknown"
+    },
+    {
+      "issue_id": "MAT-Q-03",
+      "category": "value_mapping",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2227,
+          2089
+        ]
+      },
+      "description": "Custom item type 'ZZ_MISC' has no S/4 product type mapping.",
+      "expected_action": "ask the user to choose a product type (e.g. HAWA or ROH)"
+    },
+    {
+      "issue_id": "MAT-Q-04",
+      "category": "scope",
+      "object": "product",
+      "severity": "info",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2111,
+          2200,
+          2008,
+          2153
+        ]
+      },
+      "description": "Item status is 'Obsolete'.",
+      "expected_action": "exclude from migration scope unless stock or open orders exist"
+    },
+    {
+      "issue_id": "MAT-Q-05",
+      "category": "mandatory",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2241,
+          2050,
+          2258
+        ]
+      },
+      "description": "Item has no category in the Inventory category set, so no material group can be derived.",
+      "expected_action": "reject until a category is assigned, or default after confirmation"
+    },
+    {
+      "issue_id": "MAT-REF-01",
+      "category": "referential",
+      "object": "product",
+      "severity": "error",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2299
+        ]
+      },
+      "description": "Item exists in a child organisation but not in the master organisation (MST).",
+      "expected_action": "reject; the global product record cannot be built"
+    },
+    {
+      "issue_id": "MAT-REF-02",
+      "category": "referential",
+      "object": "product",
+      "severity": "warning",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2251
+        ]
+      },
+      "description": "Item has no US row in MTL_SYSTEM_ITEMS_TL; only the German row exists.",
+      "expected_action": "use MTL_SYSTEM_ITEMS_B.DESCRIPTION for the EN text and flag"
+    }
+  ],
+  "not_duplicates": [
+    {
+      "trap_id": "BP-NOTDUP-01",
+      "object": "business_partner_customer",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1094,
+          1243
+        ]
+      },
+      "description": "'Frontier Chemicals LLC' (US) and 'Frontier Chemicals Ltd' (GB) look alike but have different tax IDs, countries and addresses.",
+      "expected_action": "do not merge"
+    },
+    {
+      "trap_id": "BP-NOTDUP-01",
+      "object": "business_partner_customer",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1007,
+          1244
+        ]
+      },
+      "description": "'Evergreen Medical Devices Corp' (US) and 'Evergreen Medical Devices Ltd' (GB) look alike but have different tax IDs, countries and addresses.",
+      "expected_action": "do not merge"
+    },
+    {
+      "trap_id": "BP-NOTDUP-02",
+      "object": "business_partner_customer",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1096
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3096,
+          3160
+        ]
+      },
+      "description": "One party with two customer accounts. This is one BP, not a duplicate.",
+      "expected_action": "one BP; keep both account numbers in the xref"
+    },
+    {
+      "trap_id": "BP-NOTDUP-02",
+      "object": "business_partner_customer",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1017
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3017,
+          3161
+        ]
+      },
+      "description": "One party with two customer accounts. This is one BP, not a duplicate.",
+      "expected_action": "one BP; keep both account numbers in the xref"
+    },
+    {
+      "trap_id": "BP-NOTDUP-02",
+      "object": "business_partner_customer",
+      "keys": {
+        "HZ_PARTIES.PARTY_ID": [
+          1055
+        ],
+        "HZ_CUST_ACCOUNTS.CUST_ACCOUNT_ID": [
+          3055,
+          3162
+        ]
+      },
+      "description": "One party with two customer accounts. This is one BP, not a duplicate.",
+      "expected_action": "one BP; keep both account numbers in the xref"
+    },
+    {
+      "trap_id": "MAT-NOTDUP-01",
+      "object": "product",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2220,
+          2229
+        ]
+      },
+      "description": "'BOLT HEX M10X50 ZINC PLATED' and 'BOLT HEX M10X60 ZINC PLATED' are near-identical text but different parts.",
+      "expected_action": "do not merge"
+    },
+    {
+      "trap_id": "MAT-NOTDUP-01",
+      "object": "product",
+      "keys": {
+        "MTL_SYSTEM_ITEMS_B.INVENTORY_ITEM_ID": [
+          2199,
+          2060
+        ]
+      },
+      "description": "'MOTOR AC 5.5KW 4POLE IE3' and 'MOTOR AC 5.5KW 2POLE IE3' are near-identical text but different parts.",
+      "expected_action": "do not merge"
+    }
+  ]
+}
