@@ -1,0 +1,21 @@
+BRANCH_PARTY_ID,BANK_PARTY_ID,BANK_NAME,BANK_NUMBER,BANK_BRANCH_NAME,BRANCH_NUMBER,EFT_SWIFT_CODE,BANK_HOME_COUNTRY
+600002,600001,First Lakeshore Bank,FLSB,First Lakeshore Bank - Chicago,104332182,FLSBUS44,US
+600003,600001,First Lakeshore Bank,FLSB,First Lakeshore Bank - Houston,001338904,FLSBUS44PHQ,US
+600005,600004,Prairie National Bank,PRNB,Prairie National Bank - Chicago,940265426,PRNBUS6S,US
+600006,600004,Prairie National Bank,PRNB,Prairie National Bank - Houston,161559403,PRNBUS6SNCT,US
+600008,600007,Northern Maple Bank,103,Northern Maple Bank - Toronto,49593,NMPBCAT2,CA
+600009,600007,Northern Maple Bank,475,Northern Maple Bank - Calgary,41316,NMPBCAT2FMM,CA
+600011,600010,Thames Mercantile Bank,THMB,Thames Mercantile Bank - London,34-19-28,THMBGB2L,GB
+600012,600010,Thames Mercantile Bank,THMB,Thames Mercantile Bank - Manchester,64-83-50,THMBGB2LNJC,GB
+600014,600013,Pennine Savings Bank,PNSB,Pennine Savings Bank - London,39-53-76,PNSBGB22,GB
+600015,600013,Pennine Savings Bank,PNSB,Pennine Savings Bank - Manchester,23-88-49,PNSBGB22MHE,GB
+600017,600016,Rheinland Handelsbank,RHHB,Rheinland Handelsbank - Frankfurt am Main,87101226,RHHBDEFF,DE
+600018,600016,Rheinland Handelsbank,RHHB,Rheinland Handelsbank - Munich,69784801,RHHBDEFFDKP,DE
+600020,600019,Bayerische Gewerbebank,BYGB,Bayerische Gewerbebank - Frankfurt am Main,27048281,BYGBDEMM,DE
+600021,600019,Bayerische Gewerbebank,BYGB,Bayerische Gewerbebank - Munich,32528809,BYGBDEMMDMK,DE
+600023,600022,Banque du Rhône,BDRH,Banque du Rhône - Paris,30391,BDRHFRPP,FR
+600024,600022,Banque du Rhône,BDRH,Banque du Rhône - Lyon,82278,BDRHFRPPVPG,FR
+600026,600025,Polder Handelsbank,PLDH,Polder Handelsbank - Amsterdam,83465,PLDHNL2A,NL
+600027,600025,Polder Handelsbank,PLDH,Polder Handelsbank - Rotterdam,13315,PLDHNL2AHUH,NL
+600028,600016,Rheinland Handelsbank,RHHB,Rheinland Handelsbank - Hamburg,35462127,RHHB DE HH,DE
+600029,600001,First Lakeshore Bank,FLSB,First Lakeshore Bank - Denver,602508262,,US
