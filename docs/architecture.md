@@ -554,7 +554,7 @@ These are rough estimates for planning, not quotes.
 
 ### Still open
 
-1. **Dedicated install terms.** Will installs go into the customer's own cloud project or account, which is what we recommend (§5.1)? Who pays for the VM and LLM usage? And where should the shared platform for trials be hosted (our own hardware, a rented server, or a cloud VM)? Previously: **where to host the shared platform.** Our own hardware, a rented dedicated server, or one cloud VM? Which region or regions? (For example, EU customers may require EU hosting.)
+1. **Dedicated install terms.** Will installs go into the customer's own cloud project or account, which is what we recommend (§5.1)? Who pays for the VM and LLM usage? Where should the shared platform for trials be hosted, and in which regions (for example, EU customers may require EU hosting)?
 2. **Default LLM provider.** Azure OpenAI, Anthropic Claude or OpenAI? Should customers be able to choose?
 3. **Sign-in.** Is Keycloak with SSO federation acceptable, or do you want a hosted identity service (for example, Auth0 or Entra External ID) to reduce operations work?
 4. **Who approves?** Should requesters be able to approve their own loads in non-production? Is a four-eyes rule required for production?
