@@ -422,10 +422,32 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 
 | Option | Who it's for | How |
 |---|---|---|
-| **Shared platform (default)** | Free trial, MVP and most customers | One deployment we run, serving all tenants. Each customer installs only the Connector. |
-| **Dedicated install** | Large enterprises that require their data to stay in their own cloud | The same images, deployed into the customer's Azure (Container Apps or AKS, PostgreSQL Flexible Server, Blob) or another cloud, using their Helm chart or Compose. The customer pays for the infrastructure. |
+| **Shared platform** | Free trial, small customers, demos | One deployment we run, serving all tenants. Each customer installs only the Connector. |
+| **Dedicated install in the customer's cloud** (PB's preferred model for paying customers) | Customers already on Google Cloud, AWS or Azure | The same images on **one dedicated VM per customer**, ideally in the customer's own project or account and the same region as their SAP. Docker Compose runs the whole platform on that VM. The Connector can run on the same VM when the VM can reach ECC, Oracle and S/4. |
 
-### 5.2 Hosting the shared platform
+#### Dedicated install per cloud
+
+| | Google Cloud | AWS | Azure |
+|---|---|---|---|
+| Server | Compute Engine VM (for example, 8 vCPU, 32 GB) | EC2 | Azure VM |
+| Database (optional managed) | Cloud SQL for PostgreSQL | RDS for PostgreSQL | PostgreSQL Flexible Server |
+| Object storage | Cloud Storage | S3 | Blob Storage |
+| LLM in the same cloud | Vertex AI (Claude, Gemini) | Bedrock (Claude) | Microsoft Foundry (Azure OpenAI, Claude) |
+| Provisioning | Terraform module | Terraform module | Terraform or Bicep module |
+
+**Things to handle with dedicated installs:**
+
+- **Whose account?** If the server is in the **customer's project or account**, the customer pays for it, their data never leaves their cloud, and the LLM can be called through their own cloud's AI service under their existing agreements. If it is in **our account in the same cloud**, we pay, and the data still leaves the customer's environment. That makes the security review harder, and the only gain is lower latency. **Recommendation: install in the customer's project or account**, with scoped access for us.
+- **Our access for support:** a dedicated support role, audited and time-limited (for example, IAP or OS Login on Google Cloud, SSM on AWS, Bastion on Azure). There is no standing root access.
+- **Fleet operations:** many separate servers mean many upgrades and backups to manage. Each install runs the same versioned images. An update agent pulls only signed releases, and health reports and telemetry (with no customer data) go to a central console we run. Backups go to the customer's own storage bucket.
+- **Single VM:** this is fine for a migration project, which is temporary. The VM is backed up nightly and can be rebuilt from Terraform in under an hour. We tear it down when the project ends.
+- **SAP location:** "same cloud" helps only if SAP runs in that cloud. If ECC, Oracle or S/4 are still on-premise, the VM needs VPN or Interconnect to them, or the Connector runs on-premise and the VM receives its uploads.
+- **LLM per cloud:** keep the provider interface (§3.3). Claude is available on all three clouds, so one default model works everywhere.
+- **Protecting our IP:** ship only signed container images (no source code) with a licence key check. Contracts carry most of the protection, because code on a customer's machine can't be fully hidden.
+- **Learning across customers:** each install has its own mapping library and decision history. Improvements flow out to installs with each release. Anonymised decisions flow back only if the customer opts in.
+- **Cost:** about $250–600 a month per customer for the VM, disk, backups and storage, plus LLM usage, usually billed to the customer's cloud account.
+
+### 5.2 Hosting the shared platform (trial and small customers)
 
 - **MVP:** one server, for example 16 vCPU and 64 GB RAM, running Docker Compose. The server can be our own hardware, a rented dedicated server, or one cloud VM. Postgres and MinIO run on the same server, with nightly encrypted backups to separate storage.
 - **Growth:** move to Kubernetes with a managed Postgres and object storage when one server is no longer enough, or when we need high availability. The containers stay the same.
@@ -532,7 +554,7 @@ These are rough estimates for planning, not quotes.
 
 ### Still open
 
-1. **Where to host the shared platform.** Our own hardware, a rented dedicated server, or one cloud VM? Which region or regions? (For example, EU customers may require EU hosting.)
+1. **Dedicated install terms.** Will installs go into the customer's own cloud project or account, which is what we recommend (§5.1)? Who pays for the VM and LLM usage? And where should the shared platform for trials be hosted (our own hardware, a rented server, or a cloud VM)? Previously: **where to host the shared platform.** Our own hardware, a rented dedicated server, or one cloud VM? Which region or regions? (For example, EU customers may require EU hosting.)
 2. **Default LLM provider.** Azure OpenAI, Anthropic Claude or OpenAI? Should customers be able to choose?
 3. **Sign-in.** Is Keycloak with SSO federation acceptable, or do you want a hosted identity service (for example, Auth0 or Entra External ID) to reduce operations work?
 4. **Who approves?** Should requesters be able to approve their own loads in non-production? Is a four-eyes rule required for production?
