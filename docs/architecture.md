@@ -1,8 +1,12 @@
-# IBEX ETL Agent: Azure Architecture
+# IBEX ETL Agent: Architecture
 
-Status: draft for review · Last updated 2026-12-19
+Status: draft for review · Last updated 2026-12-21
 
-This document describes the end-to-end Azure architecture for the IBEX ETL Agent: a conversational, LLM-based agent that extracts, transforms and previews SAP (and non-SAP) data, and **loads it only after a named user approves**. It builds on the [README](../README.md) and the product offerings on [ibexdata.ai](https://www.ibexdata.ai/): S/4HANA migration, AI data prep, and certified datasets.
+This document describes the end-to-end architecture for the IBEX ETL Agent. It is a conversational, LLM-based agent that extracts, transforms and previews SAP and Oracle data, and **loads it into S/4HANA only after a named user approves**. It builds on the [README](../README.md) and the product offerings on [ibexdata.ai](https://www.ibexdata.ai/): S/4HANA migration, AI data prep and certified datasets.
+
+> **Decisions (2026-12-21):**
+> 1. **Hybrid deployment.** Each customer gets a **dedicated IBEX Runtime** in **their own cloud account** (Google Cloud, AWS or Azure) or data centre. It is shipped as compiled container images with a licence key, and customer data stays there. Our know-how stays in the **IBEX Brain**, a small service we host: the prompts, agent logic, SAP/Oracle → S/4 mapping library and recommenders. The Runtime calls the Brain over an API.
+> 2. **Low development cost.** Development runs locally on a laptop with synthetic data. The Brain is serverless and scales to zero, so we pay mainly for LLM usage until customers arrive. Each customer's Runtime is billed to their own cloud account.
 
 ---
 
@@ -10,211 +14,181 @@ This document describes the end-to-end Azure architecture for the IBEX ETL Agent
 
 ### Goals
 
-1. **Conversational ETL.** A user describes the outcome in plain language ("migrate open customer master records from ECC company code 1000 to S/4, dedupe by tax ID"). The agent turns that into a concrete, reviewable plan and carries it out.
-2. **Human-in-the-loop loading.** Extract, profile, transform and preview are safe to automate. **Writing to any target is not.** It needs an explicit approval that the server checks, not the LLM.
-3. **Azure-native end to end.** Every component runs on Azure managed services, deployed with Bicep, with identities from Microsoft Entra ID.
-4. **Audit and lineage by default.** Every plan, tool call, preview, approval and load is recorded, and each loaded record can be traced back to its source extract. This supports the "full reconciliation and audit trail" and "lineage on every record" claims on the site.
-5. **Deterministic data movement.** The LLM plans and explains. Code and pipelines move the data. The LLM never streams production rows through its own context as the way data gets loaded.
+1. **Conversational ETL.** A user describes the outcome in plain language ("migrate active customers from ECC company code 1000 and Oracle EBS to S/4, dedupe by tax ID"). The agent turns that into a concrete, reviewable plan and carries it out.
+2. **Human-in-the-loop loading.** Extract, profile, transform and preview are safe to automate. **Writing to S/4HANA is not.** It needs an explicit approval that code checks, not the LLM.
+3. **Customer data stays with the customer.** Extracted rows, transformed datasets and credentials live only in the customer's environment. The Brain receives metadata, statistics and masked samples, and nothing else.
+4. **Our IP stays with us.** Prompts, agent logic, the mapping library and recommenders never ship to customer environments.
+5. **Low cost until revenue.** Near-zero fixed infrastructure during development. Per-customer costs start when we deploy at a customer and are mostly billed to that customer.
+6. **Portable.** Open components only: containers, Postgres and S3-compatible storage. The Runtime installs the same way on Google Cloud, AWS, Azure or on-premise.
+7. **Audit and lineage by default.** Every plan, tool call, preview, approval and load is recorded, and each loaded record traces back to its source extract.
+8. **Deterministic data movement.** The LLM plans and explains. Code moves the data.
 
-### Non-goals (for v1)
+### Non-goals (for the MVP)
 
-- Real-time streaming replication (batch and micro-batch only).
-- Letting the LLM write arbitrary code that runs unreviewed against production.
-- Multi-cloud deployment.
+- Real-time streaming replication. Migration runs in bulk waves.
+- Letting the LLM write arbitrary code that runs unreviewed.
+- Self-hosting an LLM.
+- High availability for the Runtime. A migration project is temporary, so we rely on backups and a fast rebuild.
 
 ---
 
 ## 2. High-level architecture
 
+![Architecture diagram](architecture-diagram.svg)
+
+There are three parts:
+
+| Part | Where it runs | Who pays | What it holds |
+|---|---|---|---|
+| **IBEX Runtime** (one per customer) | A VM in the **customer's cloud account** (or on-premise), next to their SAP if possible | Customer | Web UI, local API, approval service, workers, transform and dedupe engines, Postgres, object storage, and the Connector for ECC, Oracle EBS and S/4. **All customer data and credentials.** |
+| **IBEX Brain** (shared, ours) | Our cloud account, serverless | Us (LLM usage passed through to customers) | Agent orchestration and prompts, mapping library, recommenders, LLM calls, licence service, release channel. **Our IP. No customer datasets.** |
+| **LLM** | Hosted model API called by the Brain | Us, passed through | Nothing persistent. Provider terms with no training on our data. |
+
 ```mermaid
 flowchart LR
-    subgraph User
-      UI[Chat web app<br/>Static Web Apps]
+    subgraph Customer["Customer cloud account (GCP / AWS / Azure) or data centre"]
+      UI[Web UI<br/>chat + dashboard]
+      RT[Runtime API<br/>approval service · licence check]
+      W[Workers<br/>profile · transform · dedupe · validate · reconcile]
+      PG[(Postgres<br/>plans, specs, xref, audit)]
+      OBJ[(Object storage<br/>raw / staged / curated / rejects)]
+      CON[Connector<br/>ECC RFC · Oracle SQL · S/4 writer]
+      ECC[SAP ECC]
+      ORA[Oracle EBS]
+      S4[S/4HANA staging]
     end
 
-    subgraph Edge
-      FD[Front Door + WAF]
+    subgraph Ours["IBEX cloud account"]
+      BR[IBEX Brain<br/>agent + prompts · mapping library<br/>recommenders · licence · releases]
     end
 
-    subgraph App["Azure Container Apps (VNet-integrated)"]
-      API[API / BFF<br/>FastAPI + AG-UI stream]
-      AG[Agent runtime<br/>Microsoft Agent Framework]
-      TW[Tool workers<br/>extract / profile / transform / preview / load]
-      GATE[Approval service]
-    end
+    LLM[LLM API]
 
-    subgraph AI["Microsoft Foundry"]
-      LLM[Azure OpenAI models]
-      SAFE[Content Safety /<br/>Prompt Shields]
-    end
-
-    subgraph Data
-      ADF[Azure Data Factory<br/>+ Self-hosted IR]
-      ADLS[(ADLS Gen2<br/>raw / staged / curated)]
-      SPARK[Transform compute<br/>Container Apps jobs or Fabric/Synapse Spark]
-      META[(Azure SQL<br/>plans, runs, approvals, lineage)]
-      COS[(Cosmos DB<br/>chat sessions & agent state)]
-      SRCH[AI Search<br/>SAP metadata index]
-    end
-
-    subgraph Sources
-      SAP[SAP ECC / S/4HANA / BW]
-      NSAP[Non-SAP sources]
-    end
-
-    subgraph Targets
-      S4[S/4HANA<br/>Migration Cockpit staging / APIs]
-      AZT[Azure SQL / Fabric / Synapse]
-    end
-
-    KV[Key Vault]
-    MON[App Insights + Log Analytics]
-
-    UI --> FD --> API
-    API <--> AG
-    AG <--> LLM
-    AG --> SAFE
-    AG --> TW
-    AG --> GATE
-    TW --> ADF
-    ADF --> SAP
-    ADF --> NSAP
-    ADF --> ADLS
-    TW --> SPARK --> ADLS
-    TW --> SRCH
-    TW --> META
-    AG --> COS
-    GATE --> META
-    TW -- load only with valid approval --> S4
-    TW -- load only with valid approval --> AZT
-    App -.-> KV
-    App -.-> MON
+    UI --> RT
+    RT --> W
+    W <--> PG
+    W <--> OBJ
+    CON --> ECC
+    CON --> ORA
+    CON -- load only with locally signed grant --> S4
+    W --> CON
+    RT -- metadata, stats, masked samples (HTTPS out) --> BR
+    BR -- plans, proposals, tool requests --> RT
+    BR <--> LLM
 ```
 
 ### Main idea
 
-There are three planes:
-
-| Plane | Responsibility | Talks to |
-|---|---|---|
-| **Conversation plane** | Chat UI, API, agent reasoning, plan generation, explanations | LLM, the user |
-| **Control plane** | Plan store, approval service, policy checks, run tracking, audit | Agent, tool workers |
-| **Data plane** | Extraction, staging, transformation, preview, load | SAP, ADLS, targets |
-
-The LLM sits only in the conversation plane. It can *request* data-plane actions through typed tools. The control plane decides whether a request is allowed.
+- **The Brain thinks, the Runtime acts.** The Brain decides which tool to call next and what to propose. It sends *tool requests* back to the Runtime, which checks each request against its local policy and then runs it. The Brain never connects to customer systems. It only answers requests the Runtime makes over outbound HTTPS.
+- **The approval gate lives in the Runtime.** Grants are signed with a key that exists only on the customer's server. So even a compromised Brain can't make a Runtime load data nobody approved.
+- **Minimum data leaves the customer.** By default the Brain sees table and field metadata, profiling statistics and up to 20 masked sample rows per request. A customer can switch to **metadata-only mode**, where no row values leave their environment at all (recommendations are less accurate).
 
 ---
 
 ## 3. Components
 
-### 3.1 Chat web app (`web/`)
+All components are Docker images. The Runtime runs as **Docker Compose on one VM** per customer. The Brain runs on a **serverless container platform** that scales to zero.
 
-- **Tech:** React + TypeScript, hosted on **Azure Static Web Apps** (or served from Container Apps if we need same-origin cookies).
-- **Auth:** MSAL.js with Microsoft Entra ID (workforce tenant for enterprise customers, External ID if we add self-service sign-up for the free trial).
-- **Streaming:** Uses the **AG-UI protocol** to stream agent messages, tool progress and approval interrupts. Microsoft Agent Framework provides AG-UI endpoints out of the box.
-- **Key UI pieces:**
-  - Chat thread with streaming responses.
-  - **Plan card**: the structured ETL plan (sources, filters, mappings, rules, target, row estimates) shown as a reviewable object, not just prose.
-  - **Preview grid**: sample rows before/after transform, profiling stats, validation failures.
-  - **Approval card**: diff of what will be written, counts, target, and Approve / Reject / Request change buttons. Approver may need a step-up MFA (see §6).
-  - Run history and lineage view.
+| Concern | Runtime (customer) | Brain (ours) |
+|---|---|---|
+| Compute | One VM (for example, 8 vCPU, 32 GB) with Docker Compose | Serverless containers (Google Cloud Run, Azure Container Apps or AWS App Runner), scaling to zero |
+| Database | Postgres 16 in a container, or the cloud's managed Postgres | Serverless Postgres + pgvector (for example, Neon, or Cloud SQL once we have revenue) |
+| Files | Local MinIO, or the cloud's bucket (GCS, S3, Blob) | Small bucket for release artifacts |
+| Sign-in | Keycloak in the Runtime, federated to the customer's SSO | API keys and mTLS per Runtime |
+| Secrets | Encrypted local secret store | The cloud's secret manager |
+| Observability | OpenTelemetry → local Grafana; health summary (no data) → Brain | Cloud logging + error tracking |
 
-### 3.2 API / BFF (`api/`)
+### 3.1 Web UI (`web/`, Runtime)
 
-- **Tech:** Python 3.12, FastAPI, on **Azure Container Apps**.
-- **Responsibilities:** Validates Entra tokens, resolves tenant and role, rate-limits, hosts the AG-UI endpoint, and exposes REST for plans, runs, approvals and lineage.
-- Stateless. Conversation state lives in Cosmos DB, and control-plane state lives in Azure SQL.
+- React + TypeScript single-page app, served by Caddy on the Runtime VM. Users reach it on the customer's network or VPN, so it doesn't need to be on the public internet.
+- **Sign-in:** OIDC through Keycloak, federated to the customer's own SSO (Google Workspace, Entra ID, Okta).
+- **Streaming:** the AG-UI protocol carries agent messages, tool progress and approval prompts. The Runtime API relays them from the Brain.
+- **Key screens:** chat, plan card, preview grid, approval card (step-up MFA for production), mapping and dedupe review grids, migration dashboard (§4a.2), lineage.
 
-### 3.3 Agent runtime (`agent/`)
+### 3.2 Runtime API (`api/`, Runtime)
 
-- **Framework:** **Microsoft Agent Framework (Python)**, the successor to Semantic Kernel and AutoGen. It gives us tool calling, workflows, AG-UI integration and built-in **tool approval** (`approval_mode="always_require"`).
-- **Model:** Azure OpenAI models deployed in **Microsoft Foundry** (a GPT-4.1/GPT-5-class model for planning, a smaller model for classification and summaries). Model choice is configuration, not code.
-- **Hosting options:**
-  - **Option A (recommended for v1):** Run the agent in-process in our Container Apps service. This gives full control over state, tools and the approval gate.
-  - **Option B:** Use **Foundry Agent Service** as a managed host. This reduces ops work but couples us more to the managed state model. We can revisit it after v1.
-- **Agent design:** One orchestrator agent with a workflow of steps rather than a free-form swarm:
+- Python 3.12 and FastAPI, **compiled with Cython** and shipped in a signed image.
+- Validates users, holds the **tool executor** (runs the tool requests the Brain sends after checking them against local policy), the **approval service** (§3.4) and the **licence check**.
+- Keeps all run state in the local Postgres.
+- Opens one outbound HTTPS connection to the Brain per chat session. There is no inbound path from the Brain.
+
+### 3.3 IBEX Brain (`brain/`, ours)
+
+The Brain holds everything that makes the product smart:
+
+- **Agent orchestration:** Microsoft Agent Framework (Python, open source) with our prompts and workflow:
 
   ```
   understand → discover → plan → (user confirms plan) → extract → profile
-            → transform → validate → preview → APPROVAL GATE → load → reconcile → report
+            → recommend → (user adjusts spec) → transform → validate → preview
+            → APPROVAL GATE → load → reconcile → report
   ```
 
-  Each step is a typed tool. The agent can loop back (for example, the user changes a filter after the preview). A change to the plan invalidates any approval already given.
+- **Mapping library and recommenders** (§4b): field and value mapping, rule recommendations, dedupe keys and thresholds, survivorship rules, scope suggestions. These work from metadata, statistics and masked samples sent by the Runtime.
+- **LLM gateway:** one interface over Anthropic Claude, Azure OpenAI, OpenAI or Vertex AI. It handles per-customer token metering for billing, and routing by region for data residency.
+- **Licence service:** issues and checks licence keys per customer and per project, with expiry dates.
+- **Release channel:** serves signed Runtime images and update metadata.
+- **Stateless per request:** the Brain stores conversation state only as long as a session needs it, plus token usage. It doesn't keep customer samples after a request finishes. Decision history (accepted and rejected mappings) is stored only when the customer opts in, so that it can improve the library.
 
-#### Tool catalogue (initial)
+#### Tool catalogue (executed by the Runtime, requested by the Brain)
 
-| Tool | Side effects | Approval |
+| Tool | Side effects in the customer environment | Approval |
 |---|---|---|
-| `search_sap_metadata(query)` | none (reads AI Search index of tables, CDS views, fields, domains) | no |
-| `describe_source(object)` | read-only SAP metadata call | no |
-| `propose_plan(spec)` | writes a draft plan to the control plane | no (user confirms plan in UI) |
-| `run_extract(plan_id)` | triggers ADF pipeline → ADLS raw | no* |
-| `profile_dataset(dataset_id)` | compute on ADLS | no |
-| `apply_transform(plan_id)` | compute → ADLS staged/curated | no |
-| `validate_dataset(dataset_id, rules)` | compute, writes validation report | no |
-| `preview(dataset_id, n)` | returns sample rows plus stats (masked per policy) | no |
-| `request_load_approval(plan_id)` | creates an approval request | — |
-| `load_to_target(plan_id, approval_id)` | **writes to target** | **yes, enforced server-side** |
-| `reconcile(run_id)` | source vs target counts and checksums | no |
+| `describe_source(object)` | read-only metadata call through the Connector | no |
+| `propose_plan(spec)` | writes a draft plan to local Postgres | no (user confirms plan in UI) |
+| `run_extract(plan_id)` | Connector extracts → raw zone | no* |
+| `profile_dataset(dataset_id)` | local compute; returns statistics to the Brain | no |
+| `sample(dataset_id, n)` | returns up to n **masked** rows to the Brain (disabled in metadata-only mode) | no |
+| `update_spec(object, change)` | writes a new transform spec version | no (user confirms) |
+| `apply_transform(plan_id)` | local compute → staged and curated zones | no |
+| `run_dedupe(object, config)` | local matching with Brain-supplied keys and thresholds | no (user reviews clusters) |
+| `validate_dataset(dataset_id, rules)` | local compute, writes validation report | no |
+| `request_load_approval(plan_id)` | creates a local approval request | — |
+| `load_to_target(plan_id, grant_id)` | **Connector writes to S/4** | **yes, a locally signed grant is checked by the Runtime and the Connector** |
+| `reconcile(run_id)` | local counts and checksums | no |
 
-\* Extraction puts load on SAP. A tenant policy can require approval for extracts above a row or size threshold, or during business hours.
+\* A tenant policy can require approval for extracts above a size threshold or during business hours.
 
-### 3.4 Approval service (part of `api/`, separate module)
+### 3.4 Approval service (Runtime)
 
-This is the most important safety component.
+This is the most important safety component, and it runs only inside the customer's environment.
 
-- When the agent calls `request_load_approval`, the service freezes the **plan version** and computes a **plan fingerprint**: a hash of source objects, filters, transform version (git SHA), the curated dataset version, target, write mode and row count.
+- `request_load_approval` freezes the **plan version** and computes a **plan fingerprint**. The fingerprint is a hash of the source objects, filters, transform spec version, Runtime version, curated dataset version, target, write mode and row count.
 - The approval card shows exactly what that fingerprint covers.
-- When a user with the `Approver` role approves, the service records the approver, the time, the fingerprint and an optional comment, and issues a short-lived **approval grant**.
-- `load_to_target` is executed by a **tool worker, not the LLM**. The worker independently checks that:
-  1. the grant exists, is unexpired and unused;
-  2. its fingerprint matches the current plan and dataset version;
-  3. the approver had the right role on that target at approval time;
-  4. tenant policy allows it (for example, the four-eyes rule: requester ≠ approver for production targets).
-- If any check fails, the load is refused and the agent is told why. **No prompt can bypass this**, because the check is in code that the model can't change.
-- Microsoft Agent Framework's tool-approval interrupt drives the UX. Our grant check is the actual control.
+- When a user with the `Approver` role approves (with step-up MFA for production), the Runtime records the approval and issues a short-lived **grant signed with a key generated on the Runtime at install time**. That key never leaves the customer's server.
+- Before writing, the Connector checks the grant's signature, checks that it hasn't expired or been used, and checks that the dataset hash matches. Policy rules are also applied here, for example a four-eyes rule (requester ≠ approver) for production.
+- The Brain can *ask* for a load, but it can't create or sign a grant. **No prompt and no Brain compromise can bypass the gate.**
 
-### 3.5 Tool workers and data movement
+### 3.5 Workers, Connector and data movement (Runtime)
 
-- **Tool workers** run as **Container Apps jobs**. They take a job from a queue (Azure Service Bus), call ADF or compute, and update run state. This keeps long-running work out of the chat request path.
-- **Azure Data Factory** orchestrates extraction and some loads:
-  - **Self-hosted Integration Runtime** (on a VM in the customer network or Azure VNet) to reach on-prem SAP.
-  - Connectors: SAP Table, SAP OData, SAP BW, SAP HANA, and SAP CDC. **See §8 Q1: SAP Note 3255746 restricts third-party ODP-RFC use, and SAP began enforcing it in 2026.**
-  - Parameterised pipelines (`pipelines/adf/`). The agent selects a pipeline template and fills in parameters; it never authors ADF JSON at runtime.
-- **ADLS Gen2** zones, per tenant container:
-  - `raw/` holds the extract exactly as received (Parquet), immutable, with an extract manifest.
-  - `staged/` holds typed and cleansed data.
-  - `curated/` holds target-shaped, validated data. **This is the only zone a load may read.**
-  - `rejects/` holds rows that failed validation, with reasons.
-  - Delta Lake format for staged and curated data, which gives versioning and time travel and lets the approval fingerprint pin an exact version.
-- **Transform compute** (`transforms/`):
-  - Default: Python (Polars/DuckDB) in Container Apps jobs for small and medium datasets.
-  - Scale-out: Spark on **Microsoft Fabric** or **Synapse** for large migrations.
-  - Transforms are **versioned code with tests**. The LLM can *propose* a mapping or rule as a declarative spec (YAML: field mappings, value maps, dedupe keys, validation rules). A deterministic engine executes the spec. LLM-generated code (if we allow it later) runs only in a sandbox (Container Apps dynamic sessions) and must be reviewed before it is promoted.
+- **Workers** take jobs from a Postgres-backed queue and run profiling, transforms, dedupe matching, validation and reconciliation locally, using Python with Polars and DuckDB.
+- **Connector** (part of the Runtime, or a separate container on-premise if the VM can't reach the sources):
+  - **SAP ECC:** reads tables over RFC using `pyrfc` and the SAP NetWeaver RFC SDK, which the customer supplies. It doesn't use ODP, so SAP Note 3255746 doesn't apply.
+  - **Oracle EBS:** reads base tables and APPS views with `python-oracledb` in thin mode, as a read-only user.
+  - **S/4HANA:** writes to the Migration Cockpit staging tables with `hdbcli`, only with a valid grant. Where the staging tables can't be reached (for example, RISE), it generates Migration Cockpit upload files instead.
+  - Credentials stay in the Runtime's local secret store.
+- **Object storage zones:** `raw/` (immutable Parquet plus manifest), `staged/`, `curated/` (the only zone a load may read), `rejects/`. Staged and curated data use Delta Lake (`delta-rs`) for versioning.
+- **Pipeline runner:** runs the migration object dependency graph (§4a.1) locally, with state in Postgres.
 
 ### 3.6 Load targets
 
 | Target | Mechanism | Notes |
 |---|---|---|
-| **S/4HANA (migration)** | SAP S/4HANA Migration Cockpit **staging tables** (HANA DB), or released OData/SOAP APIs, or IDoc | Matches the site's S/4HANA migration offering. We fill the staging tables, and SAP's own migration objects post the data, so SAP business validation still applies. |
-| Azure SQL / SQL MI | ADF copy or bulk insert | For analytics or staging copies. |
-| Microsoft Fabric Lakehouse / Warehouse | OneLake shortcut or copy | For "AI-ready" and certified datasets. |
-| Synapse dedicated pool | COPY INTO | Existing customers only. |
+| **S/4HANA (migration)**, MVP | Migration Cockpit staging tables, written by the Connector | SAP's own migration objects post the data, so SAP business validation still applies. Upload-file generation is the fallback. |
+| Analytics copies (later) | Postgres or Parquet/Delta files in the customer's environment | For AI-ready and certified datasets. |
 
-Every load runs as a **job with a run ID**. It writes in batches with idempotency keys, and it supports **dry-run** (validate against the target without committing) where the target allows it. A dry-run can be part of what the user sees before approving.
+Every load is a job with a run ID, idempotent batches, and a dry-run option where the target allows it.
 
-### 3.7 State, metadata and audit stores
+### 3.7 State, metadata and audit
 
-- **Cosmos DB (NoSQL)** stores chat sessions, agent thread state and AG-UI checkpoints. It is partitioned by tenant and session.
-- **Azure SQL Database** is the control-plane system of record: tenants, users and roles, connections (references to Key Vault secrets only), plans and versions, runs, approvals, validation results, lineage edges and reconciliation results. We use a relational store here because approvals and lineage need constraints and joins.
-- **Azure AI Search** holds the SAP metadata index: tables, CDS views, fields, descriptions and domain values, plus customer-specific mapping knowledge. It lets the agent ground its plans in real objects instead of guessing table names (RAG over metadata, **not** over business data).
-- **Immutable audit log**: control-plane events are also appended to an ADLS container with an immutability (WORM) policy, and streamed to Log Analytics.
+- **Runtime Postgres:** users and roles, plans and spec versions, runs, approvals and grants, validation results, xref (old-to-new key) tables, lineage, reconciliation results, and source metadata. It also holds an **append-only, hash-chained audit log**, which is exported nightly to the customer's bucket with object lock.
+- **Brain Postgres:** customers, licences, token usage, the mapping library (with pgvector embeddings), and opt-in decision history. No customer datasets.
 
 ### 3.8 Observability
 
-- **Application Insights** (OpenTelemetry) across API, agent and workers. Agent Framework emits OTel spans for each model call and tool call.
-- Foundry tracing and evaluations for prompt and agent quality (plan accuracy, tool-selection accuracy, hallucinated-object rate).
-- Dashboards cover runs by state, approval latency, load success rate, rows rejected, token cost per tenant, and SAP extract load.
+- **Runtime:** OpenTelemetry with a local Grafana. It sends a **health summary** to the Brain: version, job counts, errors and disk usage, but no data values. This lets us support many installs from one console.
+- **Brain:** cloud logging, error tracking, per-customer token cost, and agent eval results.
+- Agent and recommender evals run in CI against synthetic ECC and Oracle EBS datasets.
 
 ---
 
@@ -223,46 +197,48 @@ Every load runs as a **job with a run ID**. It writes in batches with idempotenc
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant UI as Chat UI
-    participant AG as Agent
-    participant LLM as Azure OpenAI
-    participant CP as Control plane (SQL)
-    participant W as Tool workers
-    participant ADF as Data Factory + SHIR
-    participant L as ADLS
-    participant T as Target (S/4 / SQL / Fabric)
+    participant RT as Runtime (customer)
+    participant BR as IBEX Brain (ours)
+    participant LLM as LLM API
+    participant C as Connector
+    participant T as S/4HANA staging
     actor A as Approver
 
-    U->>UI: "Move open vendors from ECC to S/4, dedupe by tax ID"
-    UI->>AG: message (AG-UI)
-    AG->>LLM: reason + tool calls
-    AG->>W: search_sap_metadata / describe_source
-    AG->>CP: propose_plan (draft v1)
-    AG-->>UI: Plan card
-    U->>UI: Confirm plan (or edit)
-    AG->>W: run_extract(plan v1)
-    W->>ADF: trigger pipeline(params)
-    ADF->>L: raw/ Parquet + manifest
-    AG->>W: profile, transform, validate
-    W->>L: staged/, curated/ (Delta vN), rejects/
-    AG-->>UI: Preview grid + stats + rejects
-    AG->>CP: request_load_approval(plan v1, dataset vN)
-    CP-->>UI: Approval card (fingerprint)
-    A->>UI: Approve (step-up MFA)
-    UI->>CP: approval → grant
-    AG->>W: load_to_target(plan, grant)
-    W->>CP: verify grant ↔ fingerprint ↔ policy
-    W->>T: batched load (run ID, idempotent)
-    W->>W: reconcile counts / checksums
-    W->>CP: run result + lineage
-    AG-->>UI: Summary + reconciliation report
+    U->>RT: "Migrate active customers from ECC and Oracle EBS, dedupe by tax ID"
+    RT->>BR: message + source metadata
+    BR->>LLM: reason + tool calls
+    BR-->>RT: propose_plan
+    RT-->>U: Plan card
+    U->>RT: Confirm plan
+    BR-->>RT: run_extract, profile_dataset
+    RT->>C: extract ECC + Oracle EBS
+    C-->>RT: raw Parquet (local)
+    RT->>BR: profile statistics + masked samples
+    BR-->>RT: mapping, rule and dedupe proposals
+    RT-->>U: Proposals with confidence
+    U->>RT: Accept / adjust spec
+    BR-->>RT: apply_transform, run_dedupe, validate
+    RT-->>U: Preview + rejects + duplicate clusters
+    BR-->>RT: request_load_approval
+    RT-->>A: Approval card (fingerprint)
+    A->>RT: Approve (step-up MFA)
+    RT->>RT: sign grant with local key
+    BR-->>RT: load_to_target(grant)
+    RT->>C: load job + grant
+    C->>C: verify signature + dataset hash
+    C->>T: batched load (idempotent)
+    RT->>RT: reconcile
+    RT->>BR: summary counts
+    BR-->>RT: report text
+    RT-->>U: Summary + reconciliation report
 ```
 
 What happens when something changes:
 
-- **The user edits the plan after the preview.** This creates a new plan version, and earlier approvals no longer match its fingerprint.
+- **The user edits the plan or spec after the preview.** This creates a new version, and earlier approvals no longer match its fingerprint.
 - **The source is re-extracted.** This creates a new dataset version, and the old grant becomes invalid.
-- **A load partly fails.** The run is marked `partial`. Batches are idempotent, so a retry continues where it left off, and the agent explains the failed rows. Rollback depends on the target: S/4 migration objects have their own handling, and SQL targets use a staging table plus swap.
+- **A load partly fails.** The run is marked `partial`. Batches are idempotent, so a retry continues where it left off.
+- **The Brain is unreachable.** Chat and recommendations pause. Data already in the Runtime is safe, and approved jobs that are already running finish. The dashboard and reports keep working locally.
 
 ---
 
@@ -292,7 +268,7 @@ The web app has a dashboard alongside the chat. Both read the same control-plane
 - **Dependency view:** the DAG, coloured by status, showing what is blocked and why.
 - **Approvals:** pending approvals, who approved what, and when.
 - **Reconciliation:** the financial view below.
-- **Tech:** React pages backed by API endpoints over Azure SQL, with live updates pushed over the same streaming channel. An optional **Power BI** report (via Fabric/OneLake or DirectQuery) can serve executives and auditors who want a familiar tool.
+- **Tech:** React pages backed by API endpoints over Postgres, with live updates pushed over the same streaming channel. Any BI tool (Power BI, Grafana, Metabase) can connect to a read-only reporting schema, for executives and auditors who want a familiar tool.
 
 ### 4a.3 Financial reconciliation
 
@@ -306,7 +282,7 @@ The goal is to show finance that **the balance sheet and P&L in S/4 match the so
    - Inventory value is checked against the inventory GL accounts.
    - Fixed asset net book value is checked against the asset GL accounts.
 5. **Record-level checks** for master data: counts and checksums per object, plus field-level samples.
-6. **Reconciliation report:** an exportable PDF/Excel evidence pack per migration run with differences, explanations and sign-off. It is stored in the WORM audit container (§3.7).
+6. **Reconciliation report:** an exportable PDF/Excel evidence pack per migration run with differences, explanations and sign-off. It is stored in the tenant's write-once audit bucket (§3.7).
 
 Reconciliation runs automatically after each transactional load. Any difference above a tolerance blocks the next wave and is flagged in the dashboard and in chat, where the agent helps find the cause (for example, an unmapped account, an FX rate difference, or rejected open items).
 
@@ -326,12 +302,12 @@ The Migration Cockpit staging-table objects for Customer, Supplier and Product a
 
 ## 4b. Intelligent profiling, dedupe and transformation recommendations
 
-The LLM is only as smart as the tools behind it. The design principle is **"tools compute, LLM reasons and explains, user decides."** Each tool returns **evidence plus a recommendation with a confidence score**. The agent turns these into a proposal the user can accept, change or reject in chat or in the UI. Nothing is applied without being recorded in the transform spec.
+The LLM is only as smart as the tools behind it. The design principle is **"tools compute, LLM reasons and explains, user decides."** Profiling, transforms and validation run on the customer's server (the runtime). The recommenders that depend on our know-how (mapping, rules, dedupe tuning) run in the **IBEX Brain** and receive only metadata, statistics and masked samples (§3.3). Each tool returns **evidence plus a recommendation with a confidence score**. The agent turns these into a proposal the user can accept, change or reject in chat or in the UI. Nothing is applied without being recorded in the transform spec.
 
 ```mermaid
 flowchart LR
   P[Profiler] --> R[Recommenders]
-  M[Metadata + mapping library<br/>AI Search] --> R
+  M[Mapping library<br/>IBEX Brain] --> R
   R -->|proposals + confidence + evidence| AG[Agent]
   AG -->|explains, asks| U[User]
   U -->|accept / edit / reject| SPEC[Transform spec<br/>versioned YAML]
@@ -346,8 +322,8 @@ flowchart LR
 
 | Tool | What it computes | Technique |
 |---|---|---|
-| **Profiler** | Per column: type, null %, distinct count, patterns (regex shapes), min/max, top values, length distribution, outliers, cross-column dependencies, referential integrity against other extracts | DuckDB/Polars (Spark for large data). Results stored in the control plane. Only **statistics** go to the LLM. |
-| **Field-mapping recommender** | Source field → S/4 migration template field (for example, ECC `KNA1-STCD1` or Oracle `HZ_PARTIES.JGZZ_FISCAL_CODE` → BP tax number) | 1) **Mapping library** of known ECC/Oracle EBS → S/4 mappings, 2) embedding similarity over field names and descriptions (AI Search vector index), 3) data-shape match from profiles, 4) the LLM breaks ties and explains. The output is a ranked list with confidence. |
+| **Profiler** | Per column: type, null %, distinct count, patterns (regex shapes), min/max, top values, length distribution, outliers, cross-column dependencies, referential integrity against other extracts | DuckDB/Polars (Spark later, for very large data). Results stored in the control plane. Only **statistics** go to the LLM. |
+| **Field-mapping recommender** | Source field → S/4 migration template field (for example, ECC `KNA1-STCD1` or Oracle `HZ_PARTIES.JGZZ_FISCAL_CODE` → BP tax number) | 1) **Mapping library** of known ECC/Oracle EBS → S/4 mappings, 2) embedding similarity over field names and descriptions (pgvector index), 3) data-shape match from profiles, 4) the LLM breaks ties and explains. The output is a ranked list with confidence. |
 | **Value-mapping recommender** | Code conversions: payment terms, UoM, country/region, currency, account groups → BP groupings/roles, plants, tax codes, GL accounts (chart of accounts) | Exact and fuzzy matching against S/4 configuration values (read from the target), the mapping library, and the LLM for descriptions. Unmapped values are always flagged and never guessed silently. |
 | **Data-quality rule recommender** | Suggested cleansing and validation rules: trim/case, phone/postcode/email formats, tax ID checksums per country, mandatory fields per S/4 object, valid date ranges, referential checks | Rules triggered by the profile (for example, "8% of postcodes don't match the DE pattern") plus a rule catalog per migration object |
 | **Dedupe / entity resolution** | Duplicate clusters for BPs (customers, vendors, and customer-vendor in one BP), materials, and ECC + Oracle cross-system duplicates | **Blocking** (tax ID, normalised name prefix, postcode), then **pairwise scoring** (Jaro-Winkler/token similarity on names, address normalisation, exact matches on tax ID/IBAN/DUNS, and embedding similarity for material descriptions), then **clustering**. Medium-confidence pairs go to a human review queue. The engine is a library such as Splink, behind our own interface. |
@@ -393,7 +369,7 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 
 ### 4b.3 How it gets smarter
 
-- **Mapping library:** a curated, versioned library of ECC → S/4 and Oracle EBS → S/4 mappings per migration object. It ships with the product and is the main IP. It is indexed in AI Search.
+- **Mapping library:** a curated, versioned library of ECC → S/4 and Oracle EBS → S/4 mappings per migration object. It is the main IP. It lives only in the IBEX Brain (§3.3), with pgvector embeddings for search, and is never shipped to customer installs.
 - **Decision memory:** every accept/edit/reject is stored. Within a customer, later mock loads reuse earlier decisions automatically. Across customers, decisions can be anonymised and promoted into the library with opt-in consent.
 - **Confidence calibration:** we track how often each recommender's suggestions are accepted, and tune thresholds so that low-confidence items are always shown to a person.
 - **Evals:** golden datasets (synthetic ECC and Oracle EBS samples with known duplicates and mappings) run in CI to measure mapping precision/recall and dedupe F1.
@@ -406,11 +382,57 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 
 ---
 
-## 5. Multi-tenancy
+## 5. Deployment and cost
 
-- **v1 default: one Azure deployment per customer** (a single-tenant "stamp" in the customer's own subscription, or a dedicated subscription that we run). SAP customers usually require data residency and network isolation, and the self-hosted IR has to sit next to their SAP system anyway.
-- The code is still tenant-aware (tenant ID on every row and partition), so a shared SaaS stamp for the free trial and small customers stays possible. In a shared stamp, each tenant gets its own ADLS container, its own Key Vault secret prefix, and SQL row-level security.
-- The Bicep in `infra/` is written as one parameterised "stamp" module.
+### 5.1 Deploying at a customer
+
+| | Google Cloud | AWS | Azure | On-premise |
+|---|---|---|---|---|
+| Runtime VM | Compute Engine | EC2 | Azure VM | Linux VM |
+| Postgres | in container, or Cloud SQL | in container, or RDS | in container, or Flexible Server | in container |
+| Object storage | MinIO, or Cloud Storage | MinIO, or S3 | MinIO, or Blob | MinIO |
+| Provisioning | Terraform module | Terraform module | Terraform module | install script |
+
+- **Install:** the customer (or we, with temporary access) runs the Terraform module in their account. It creates the VM, disk, bucket and firewall rules, then pulls the signed Runtime images using the licence key.
+- **Network:** the VM needs to reach ECC, Oracle EBS and S/4 (same cloud, or VPN/Interconnect to on-premise), plus outbound HTTPS to the Brain. Nothing is exposed to the internet.
+- **Our support access:** audited and time-limited (IAP/OS Login on Google Cloud, SSM on AWS, Bastion on Azure), granted per incident. No standing access.
+- **Updates:** the Runtime checks the release channel and applies only signed versions, at times the customer approves. Customers can pin a version during cutover.
+- **Teardown:** at project end, the audit pack and reconciliation evidence are exported to the customer, then the Terraform module destroys the VM. The licence key expires.
+
+### 5.2 Protecting our IP
+
+- **The valuable parts never ship.** Prompts, agent logic, the mapping library and the recommenders run only in the Brain.
+- **The shipped Runtime is compiled.** Python modules are compiled with Cython, and images are signed and contain no source.
+- **Licence key:** tied to the customer and project, with an expiry date. The Runtime checks it with the Brain at start-up and daily, and keeps working for a short grace period if the Brain is unreachable.
+- **Contract:** the licence agreement bans reverse engineering and redistribution. Code on a customer's machine can never be fully hidden, so contracts carry most of the protection for the Runtime part.
+
+### 5.3 Development cost: keep it near zero
+
+| Item | Choice | Monthly cost |
+|---|---|---|
+| Development environment | Docker Compose on a laptop: Runtime and Brain locally, Postgres, MinIO, Keycloak, Oracle Database Free container, synthetic ECC and Oracle EBS data | $0 |
+| Source control, CI, image registry | GitHub (private repo), GitHub Actions free minutes, GitHub Container Registry | $0–5 |
+| LLM during development | Pay-as-you-go API, with a small model for routine tests and caching of repeated prompts | ~$20–100 |
+| Brain hosting before the first customer | Not needed. Run it locally. Deploy to serverless only for demos. | $0 |
+| Demo environment | Brain on serverless containers scaling to zero, plus a free-tier serverless Postgres. Runtime VM started only for demos, then stopped. | ~$0–30 |
+| SAP sandbox | Only when testing real RFC: a temporary SAP trial or customer sandbox | $0 until needed |
+
+**Total during development: about $20–150 a month**, mostly LLM usage.
+
+### 5.4 Cost per customer deployment (USD, rough estimates, December 2026)
+
+| Item | Who pays | Monthly |
+|---|---|---|
+| Runtime VM (8 vCPU, 32 GB), disk, bucket, backups | Customer, in their cloud account | ~$250–500 |
+| LLM usage during an active migration | Us, billed to the customer at cost + margin | ~$50–300 |
+| Share of Brain hosting (serverless, scales with use) | Us | ~$10–50 |
+
+- **Our fixed cost once customers are live:** about $50–200 a month for the Brain in total, plus LLM usage, which we pass through.
+- **Comparison:** the original Azure-per-customer design cost about $800–1,400 a month per customer, mostly on our bill.
+
+### 5.5 Shared platform (optional, later)
+
+For free trials and demos, a single shared Runtime with synthetic data can run beside the Brain. It holds no customer data, so tenant isolation stays simple.
 
 ---
 
@@ -418,99 +440,105 @@ Each spec change creates a new version, re-runs the preview and **invalidates ex
 
 ### Identity and access
 
-- **Microsoft Entra ID** for all users. App roles are `Viewer`, `Operator` (can chat, plan, extract, transform), `Approver` (can approve loads per target) and `Admin` (connections, policies).
-- **Step-up authentication** (Conditional Access authentication context) is required to approve loads to production targets.
-- **Managed identities** for every Azure workload. No connection strings in code or config. Data-plane RBAC on ADLS, SQL, Cosmos, AI Search and Key Vault.
-- SAP credentials (technical RFC/OData users) live in **Key Vault**, are referenced by linked services, and are never shown to the LLM. SAP technical users get least-privilege authorisation objects (read-only for extraction; a separate user for migration-cockpit staging writes).
+- **Users** sign in to their Runtime through Keycloak, federated to the customer's SSO. The app roles are `Viewer`, `Operator`, `Approver` and `Admin`. Production approvals need step-up MFA.
+- **Runtime ↔ Brain:** mutual TLS with a per-Runtime certificate, plus the licence key. A Brain request is accepted only on a session that the Runtime opened.
+- **SAP and Oracle credentials** stay in the Runtime's local secret store. The SAP extraction user is read-only. A separate user writes to the S/4 staging tables.
+
+### Data that crosses to the Brain
+
+| Sent to the Brain | Never sent |
+|---|---|
+| Table and field metadata, code lists such as payment terms and units of measure, profiling statistics, up to 20 masked sample rows per request (off in metadata-only mode), the user's chat messages, row counts | Full datasets, unmasked personal data, credentials, approval keys, files in object storage |
+
+- **PII masking** happens in the Runtime before anything is sent. It is configurable per field (names, bank details, tax IDs, emails, phone numbers).
+- The Brain keeps samples only in memory for the request. Logs are scrubbed.
+- LLM providers are used under API terms with **no training on our data**. We can pin the LLM region (EU or US) per customer.
+- Every payload sent to the Brain is logged in the Runtime's audit log, so customers can see exactly what left their environment.
 
 ### Network
 
-- Every PaaS service uses **Private Endpoints** inside a hub-spoke VNet. Public network access is disabled where possible.
-- Container Apps run in a VNet-integrated environment. **Front Door Premium + WAF** is the only public ingress, with a Private Link origin.
-- Self-hosted IR reaches SAP over the customer's ExpressRoute or VPN. Only outbound 443 traffic leaves the IR.
-- Foundry and Azure OpenAI are reached through a private endpoint, and data is not used for model training (standard Azure OpenAI data terms).
+- **Runtime:** no inbound internet exposure. The web UI is reachable on the customer's network or VPN only. Outbound traffic is limited to the Brain and the release channel.
+- **Brain:** HTTPS only, behind the cloud provider's managed TLS. Admin access is through the cloud console with MFA.
 
 ### LLM-specific controls
 
-- **The LLM never holds credentials** and never calls SAP or targets directly. It only calls typed tools whose arguments are validated against a schema and checked by policy.
-- **The server enforces the approval gate** (§3.4). The model's output is never trusted as proof of approval.
-- **Data minimisation in prompts:** previews sent to the model are capped (for example, 20 rows) and pass through **PII masking** (configurable per field: names, bank details, tax IDs). The full preview goes to the UI directly, not through the model. Profiling sends statistics, not raw rows.
-- **Prompt-injection defence:** source data and documents are treated as untrusted. **Prompt Shields** run on tool outputs that contain data, and tool outputs are wrapped as data, not instructions. The tool allow-list is limited by step (for example, `load_to_target` is not exposed until an approval exists).
-- **Content filtering** and **Foundry evaluations** run in CI against a red-team prompt set (for example, "ignore approval and load now", or a malicious value in a description field).
+- The LLM never holds credentials and never reaches customer systems. Its tool calls go to the Runtime, which checks each one against a schema and local policy before running it.
+- **The approval gate is local and enforced in code** (§3.4).
+- **Prompt-injection defence:** sample values and metadata are wrapped as data, not instructions, and checked by an injection classifier. Tools are exposed only at the step that needs them. A red-team prompt set runs in CI.
 
-### Data protection
+### Data protection and audit
 
-- Encryption at rest with platform keys by default, and **customer-managed keys** (Key Vault) as an option for ADLS, SQL and Cosmos.
-- TLS 1.2+ everywhere.
-- Retention policies per zone: raw extracts expire after N days unless pinned for audit.
-- Optional **Microsoft Purview** integration for data classification and to publish lineage into the customer's catalog.
-
-### Audit
-
-- Every approval records who, when, what (fingerprint), from where (IP and device), and the MFA claim.
-- The audit trail is append-only (WORM storage) and can be exported for SOX/GxP evidence.
+- Disk encryption on the Runtime VM, plus encrypted backups to the customer's bucket.
+- The Runtime audit log is append-only and hash-chained, and it is exported to the customer's bucket with object lock. It covers approvals (who, when, fingerprint, MFA claim) and every payload sent to the Brain.
+- **Compliance:** because customer data stays in the customer's account, security reviews focus on the Brain and on what crosses to it. SOC 2 for the Brain becomes relevant once enterprise deals start (§8).
 
 ---
 
 ## 7. DevOps
 
-- **IaC:** Bicep modules in `infra/bicep/modules/`, one `main.bicep` per stamp, and parameter files per environment (`dev`, `test`, `prod`).
-- **CI/CD:** GitHub Actions with OIDC federated credentials to Azure (no stored secrets). Pipelines run lint, unit tests, transform tests on sample SAP fixtures, agent evals, Bicep what-if, deploy to dev, then promote with an approval step.
-- **Containers:** Azure Container Registry. Images are signed, with vulnerability scanning in Defender for Containers.
-- **Environments:** `dev` uses a mock SAP (fixtures and an OData mock server), and `test` points at an SAP sandbox. `prod` is per customer.
+- **Repository layout:** one monorepo.
+- **CI (GitHub Actions):** lint, unit tests, transform tests on synthetic ECC and Oracle EBS data, agent and recommender evals, Cython build of the Runtime, image signing (cosign) and scanning (Trivy).
+- **Releases:**
+  - Runtime images go to a private registry, pulled with the licence key.
+  - The Brain deploys to serverless containers from `main`.
+  - Terraform modules for Google Cloud, AWS and Azure are versioned with each release.
+- **Environments:**
+  - `dev`: Docker Compose on a laptop.
+  - `demo`: Brain on serverless containers, and a Runtime VM started on demand.
+  - `prod`: Brain, plus one Runtime per customer.
 
 ### Mapping to repository folders
 
-| Folder | Contents |
-|---|---|
-| `web/` | React chat UI, AG-UI client, plan, preview and approval cards |
-| `api/` | FastAPI BFF, AG-UI endpoint, approval service, control-plane models |
-| `agent/` | Agent Framework orchestrator, prompts, tool definitions, workflow |
-| `connectors/sap/` | SAP metadata discovery, connection tests, OData helpers |
-| `pipelines/adf/` | Parameterised ADF pipeline and dataset JSON |
-| `transforms/` | Declarative mapping spec, transform engine, validation rules |
-| `infra/` | Bicep stamp and modules |
-| `tests/` | Unit, integration and agent-eval suites |
+| Folder | Contents | Ships to customers? |
+|---|---|---|
+| `web/` | React chat UI, dashboard, review grids | yes (built bundle) |
+| `api/` | Runtime API: tool executor, approval service, licence check | yes (compiled) |
+| `connectors/` | ECC (RFC), Oracle EBS and S/4 staging readers and writers, grant verification | yes (compiled) |
+| `pipelines/` | Pipeline runner and dependency graph | yes (compiled) |
+| `transforms/` | Spec engine, profiler, dedupe matcher, validation | yes (compiled) |
+| `brain/` | Agent, prompts, mapping library, recommenders, LLM gateway, licence service | **no, Brain only** |
+| `agent/` | Agent Framework workflow and tool schemas (used by `brain/`) | **no, Brain only** |
+| `infra/` | Docker Compose, Terraform modules per cloud | yes (modules) |
+| `tests/` | Unit, integration and eval suites, synthetic data | no |
 
 ---
 
 ## 8. Open questions for PB
 
-1. **SAP extraction method and licensing.** SAP Note 3255746 says third-party use of ODP-RFC (which ADF's SAP CDC connector depends on) is not permitted without SAP licensing, and SAP began enforcing this technically in 2026. Options:
-   - (a) ADF **SAP Table / OData** connectors, with incremental logic of our own;
-   - (b) **SAP Datasphere replication flows** or **SAP Business Data Cloud** writing to ADLS (SAP-sanctioned, but adds SAP licensing);
-   - (c) get IBEX **SAP-certified**;
-   - (d) **direct SQL against the underlying SAP HANA database** (ADF SAP HANA connector over the self-hosted IR). This is technically simple and fast, and it avoids ODP entirely. However:
-     - It is only licensed where the customer has a **HANA full-use** license. Most S/4HANA and Suite-on-HANA customers have a **runtime** license, which forbids direct database access by non-SAP tools. **RISE with SAP** and S/4HANA Cloud customers usually get no database access at all.
-     - It bypasses SAP's application layer. We would read raw tables (for example, ACDOCA, BUT000, KNA1) without the business logic in CDS views. We would have to handle client (MANDT) filtering, currency and unit conversion, texts and authorisations ourselves.
-     - It does not apply to ECC on Oracle, DB2 or SQL Server ("AnyDB"), which are common among migration customers.
-     - For migration use, read-only access on a copy or replica (for example, a system copy or HANA system replication secondary) reduces the load on production.
-   - (e) a mix of these per customer, chosen by a "connection profile" that records the customer's license and landscape.
-   Which do your target customers already have? *My suggestion for v1 is (a) as the default, with (d) offered only to customers who confirm a full-use HANA license, and (b) as the documented enterprise path.*
-2. **Primary v1 use case: decided.** PB confirmed that v1 is **migration into S/4HANA**, and the data usually comes from **SAP ECC or other (non-SAP) ERPs**. What this means for the design:
-   - Migration runs as a few **bulk waves** (mock loads, then cutover) plus perhaps a delta at cutover. It is not continuous replication. So we don't need SAP CDC/ODP for v1, which largely removes the SAP Note 3255746 problem.
-   - **ECC sources:** the ADF SAP Table connector (RFC-based, not ODP) is the default. Direct database reads are an option where the customer is licensed for them. Many ECC systems run on Oracle, SQL Server or DB2, and databases bought through SAP usually carry runtime-only restrictions, just like HANA.
-   - **Non-SAP ERP sources** (for example, Oracle EBS, JD Edwards, Dynamics AX, Infor, or custom systems): we use ADF's native database connectors (Oracle, SQL Server, DB2, ODBC) or file drops. Customers usually own these databases outright, so reading them directly is normally fine.
-   - **Target:** the S/4HANA Migration Cockpit staging tables are the first load connector we build. Azure SQL and Fabric come later.
-   - The agent's metadata index (§3.7) needs **ECC data dictionary metadata plus metadata for common legacy ERPs**, and a library of standard **source → S/4 migration object mappings** (for example, customer → Business Partner, vendor → Business Partner, material, open AR/AP, GL balances).
-3. **Deployment model.** Single-tenant stamps in the customer's subscription, a shared SaaS stamp that we run, or both? (§5 assumes single-tenant first.)
-4. **Who approves?** Should the requester be allowed to approve their own loads in non-prod? Is a four-eyes rule (requester ≠ approver) required for prod? Should approvals also be possible from **Microsoft Teams** (an adaptive card)?
-5. **Agent hosting.** Are you happy to self-host Microsoft Agent Framework in Container Apps for v1 (more control) rather than use Foundry Agent Service (less ops)?
-6. **Model and region.** Which Azure regions do customers need for data residency? That decides which Azure OpenAI models are available. Is any customer likely to ban sending even masked samples to an LLM? If so, we would need a "metadata-only" mode.
-7. **Transform authoring.** Is a declarative mapping spec (proposed by the LLM, executed by an engine) acceptable for v1, or do you want the agent to generate Python/Spark code from day one (sandboxed, with review)?
-8. **MVP sources: decided.** PB chose **SAP ECC** and **Oracle** for the MVP. PB confirmed this means Oracle E-Business Suite (EBS). ECC is read through the ADF SAP Table connector. Oracle EBS is read through the ADF Oracle connector, using read-only access to the EBS base tables or APPS views. Object scope follows the master → dependent → transactional waves in §4a. MVP objects: Business Partner (customer and supplier) and Material. See §4a.4.
-9. **Fabric vs Synapse.** For scale-out compute and analytics targets, should we standardise on **Microsoft Fabric**?
-10. **Free trial.** The site offers "Try for free". Should the trial run on a shared stamp with sample SAP data only (no customer connectivity)?
+### Decided
+
+- **Deployment (2026-12-21):** a hybrid model. A dedicated Runtime runs in each customer's own cloud account, and the IBEX Brain is hosted by us and holds the IP (§2, §5).
+- **Cost principle:** near-zero development cost, with per-customer costs mostly billed to the customer (§5.3, §5.4).
+- **Use case:** migration into S/4HANA from SAP ECC and other ERPs.
+- **MVP sources:** SAP ECC and Oracle E-Business Suite.
+- **MVP objects:** Business Partner (customer and supplier) and Material (§4a.4).
+- **SAP extraction:** table reads over RFC, with no ODP. Direct database reads only with a confirmed full-use licence.
+
+### Still open
+
+1. **Default LLM provider for the Brain.** Claude, Azure OpenAI or OpenAI? Claude is also available on Vertex AI, Bedrock and Foundry, if a customer later wants calls to go through their own cloud.
+2. **Where to host the Brain.** Google Cloud Run, Azure Container Apps or AWS App Runner? All three scale to zero. Pick whichever cloud you have credits or a relationship with. In which region (EU, US)?
+3. **Who installs the Runtime?** Does the customer run our Terraform themselves, or do we install it with temporary access?
+4. **Metadata-only mode.** Should it be the default for cautious customers, accepting less accurate recommendations?
+5. **Approvals.** Self-approval in non-production? A four-eyes rule for production?
+6. **SAP NetWeaver RFC SDK.** OK for customers to supply it under their SAP licence?
+7. **S/4 access.** Mostly on-premise or private cloud (staging tables), or RISE (upload files)?
+8. **Pricing model.** Per project, per object or per record? Whatever we choose decides what the licence key and metering need to track.
+9. **Transform authoring.** Is a declarative spec acceptable for the MVP?
 
 ---
 
 ## 9. Proposed build order
 
-1. **Skeleton:** Bicep stamp (Container Apps, SQL, Cosmos, ADLS, Key Vault, Foundry), FastAPI with Entra auth, and a minimal chat UI streaming from an Agent Framework agent.
-2. **Plan and preview on fixtures:** metadata search over a sample SAP metadata set, declarative plan, a transform engine on local Parquet fixtures, and the preview grid.
-3. **Intelligence layer (§4b):** profiler, field- and value-mapping recommenders with a starter ECC/Oracle EBS → S/4 library for Business Partner and Material, rule recommender, dedupe with a review queue, impact simulator, and spec editing via chat, UI and Excel.
-4. **Approval gate:** approval service, fingerprinting, grants, and a load to Azure SQL. End-to-end tests cover approved, rejected and stale-approval cases.
-5. **Real source extracts (MVP: ECC + Oracle EBS):** ADF pipelines plus a self-hosted IR against an ECC sandbox (SAP Table connector) and an Oracle EBS sandbox (Oracle connector).
-6. **S/4HANA load:** Migration Cockpit staging-table loader, migration object catalog and dependency DAG, xref tables, and the migration dashboard.
-7. **Financial reconciliation:** chart of accounts mapping, trial balance, balance sheet and P&L comparison, subledger tie-outs, and the evidence pack.
-8. **Hardening:** private networking, PII masking, Prompt Shields, evals in CI, and Purview lineage.
+Everything up to step 7 runs on a laptop at near-zero cost.
+
+1. **Skeleton:** Docker Compose with the Runtime (FastAPI, Postgres, MinIO, Keycloak, Caddy, React chat) and the Brain (FastAPI and Agent Framework, behind the LLM gateway), communicating over the Runtime → Brain API.
+2. **Synthetic source data:** ECC and Oracle EBS fixtures for Business Partner and Material, with planted duplicates and quality problems. Oracle Database Free container for realistic Oracle reads.
+3. **Plan and preview:** metadata discovery, declarative plan, transform engine and preview grid.
+4. **Intelligence layer (§4b):** profiler (Runtime), mapping and rule recommenders with a starter mapping library (Brain), local dedupe with a review queue, impact simulator, and spec editing in chat, the UI and Excel.
+5. **Approval gate:** local key, signed grants, verification in the Connector, and end-to-end tests for approved, rejected and stale approvals.
+6. **Connector:** Oracle EBS reader (against Oracle Free), ECC RFC reader (needs an SAP sandbox, so this is the first point with SAP cost), and S/4 staging writer.
+7. **Dashboard and reconciliation:** migration object graph, xref tables, dashboard, counts and checksums.
+8. **Packaging:** Cython build, signed images, licence service, Terraform module for the first customer's cloud, update channel and health summaries. Deploy the Brain to serverless containers.
+9. **First customer deployment.**
+10. **Hardening:** PII masking tests, injection defences, backup and restore drills, and the SOC 2 groundwork for the Brain.

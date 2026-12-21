@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" font-family="Helvetica, Arial, sans-serif"><style>.zn{fill:none;stroke:#2c3a72;stroke-width:1.5;stroke-dasharray:6 5}.zl{fill:#aeb8dc;font-size:13px;font-weight:600}.pl{fill:#f7e463;font-size:12px;font-weight:600}.bx{fill:#15214a;stroke:#4fc1c6;stroke-width:1.4}.bx.ac{stroke:#e8452c;stroke-width:2.4}.t{fill:#eef2ff;font-size:13px;font-weight:600}.s{fill:#aeb8dc;font-size:11px}.chip{fill:#22306a;stroke:#3b4fd8}.c{fill:#eef2ff;font-size:11px}.ar{fill:none;stroke:#4fc1c6;stroke-width:1.6}.ar.ac{stroke:#e8452c;stroke-width:2.4}.al{fill:#eef2ff;font-size:11px}.aca{fill:#ff8a73;font-weight:600}</style><rect width="1200" height="720" fill="#0b1433"/><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#4fc1c6"/></marker><marker id="ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#e8452c"/></marker></defs>
+<rect class="zn" x="20" y="20" width="790" height="690" rx="14"/><text class="zl" x="34" y="42">Customer cloud account (Google Cloud, AWS or Azure) or data centre</text>
+<rect class="zn" x="200" y="60" width="590" height="480" rx="14"/><text class="zl" x="214" y="82">IBEX Runtime: one VM, compiled images, licence key</text>
+<rect class="zn" x="830" y="20" width="355" height="310" rx="14"/><text class="zl" x="844" y="42">IBEX cloud (ours)</text>
+<rect class="bx" x="40" y="100" width="140" height="56" rx="8"/><text class="t" x="110.0" y="125.5" text-anchor="middle">Consultant</text><text class="s" x="110.0" y="142.5" text-anchor="middle">chats, reviews</text>
+<rect class="bx" x="40" y="180" width="140" height="56" rx="8"/><text class="t" x="110.0" y="205.5" text-anchor="middle">Approver</text><text class="s" x="110.0" y="222.5" text-anchor="middle">step-up MFA</text>
+<rect class="bx" x="220" y="100" width="170" height="80" rx="8"/><text class="t" x="305.0" y="130.0" text-anchor="middle">Web UI</text><text class="s" x="305.0" y="147.0" text-anchor="middle">React chat + dashboard</text><text class="s" x="305.0" y="162.0" text-anchor="middle">Keycloak SSO</text>
+<rect class="bx" x="420" y="100" width="170" height="80" rx="8"/><text class="t" x="505.0" y="130.0" text-anchor="middle">Runtime API</text><text class="s" x="505.0" y="147.0" text-anchor="middle">tool executor</text><text class="s" x="505.0" y="162.0" text-anchor="middle">policy + licence check</text>
+<rect class="bx ac" x="620" y="100" width="150" height="80" rx="8"/><text class="t" x="695.0" y="130.0" text-anchor="middle">Approval service</text><text class="s" x="695.0" y="147.0" text-anchor="middle">local signing key</text><text class="s" x="695.0" y="162.0" text-anchor="middle">signed grants</text>
+<rect class="bx" x="220" y="250" width="170" height="130" rx="8"/><text class="t" x="305" y="272" text-anchor="middle">Workers</text><text class="s" x="305" y="292" text-anchor="middle">profile</text><text class="s" x="305" y="307" text-anchor="middle">transform</text><text class="s" x="305" y="322" text-anchor="middle">dedupe matching</text><text class="s" x="305" y="337" text-anchor="middle">validate</text><text class="s" x="305" y="352" text-anchor="middle">reconcile</text><text class="s" x="305" y="367" text-anchor="middle">pipeline runner</text>
+<rect class="bx" x="420" y="250" width="170" height="90" rx="8"/><text class="t" x="505" y="272" text-anchor="middle">Object storage</text><text class="s" x="505" y="288" text-anchor="middle">MinIO or the cloud bucket</text><rect class="chip" x="428" y="300" width="36" height="28" rx="5"/><text class="c" x="446" y="319" text-anchor="middle">raw</text><rect class="chip" x="468" y="300" width="36" height="28" rx="5"/><text class="c" x="486" y="319" text-anchor="middle">stg</text><rect class="chip" x="508" y="300" width="36" height="28" rx="5"/><text class="c" x="526" y="319" text-anchor="middle">cur</text><rect class="chip" x="548" y="300" width="36" height="28" rx="5"/><text class="c" x="566" y="319" text-anchor="middle">rej</text>
+<rect class="bx" x="620" y="250" width="130" height="90" rx="8"/><text class="t" x="685.0" y="285.0" text-anchor="middle">Postgres</text><text class="s" x="685.0" y="302.0" text-anchor="middle">plans · specs</text><text class="s" x="685.0" y="317.0" text-anchor="middle">xref · audit</text>
+<rect class="bx" x="220" y="420" width="550" height="80" rx="8"/><text class="t" x="495.0" y="450.0" text-anchor="middle">Connector</text><text class="s" x="495.0" y="467.0" text-anchor="middle">ECC over RFC · Oracle EBS SQL, read-only · S/4 staging writer</text><text class="s" x="495.0" y="482.0" text-anchor="middle">credentials stay on this VM</text>
+<rect class="bx" x="220" y="590" width="150" height="62" rx="8"/><text class="t" x="295.0" y="618.5" text-anchor="middle">SAP ECC</text><text class="s" x="295.0" y="635.5" text-anchor="middle">source</text>
+<rect class="bx" x="390" y="590" width="150" height="62" rx="8"/><text class="t" x="465.0" y="618.5" text-anchor="middle">Oracle EBS</text><text class="s" x="465.0" y="635.5" text-anchor="middle">source</text>
+<rect class="bx ac" x="560" y="580" width="210" height="80" rx="8"/><text class="t" x="665.0" y="610.0" text-anchor="middle">S/4HANA</text><text class="s" x="665.0" y="627.0" text-anchor="middle">Migration Cockpit</text><text class="s" x="665.0" y="642.0" text-anchor="middle">staging tables</text>
+<rect class="bx" x="850" y="70" width="315" height="130" rx="8"/><text class="t" x="1007.5" y="110.0" text-anchor="middle">IBEX Brain</text><text class="s" x="1007.5" y="127.0" text-anchor="middle">agent + prompts</text><text class="s" x="1007.5" y="142.0" text-anchor="middle">SAP/Oracle → S/4 mapping library</text><text class="s" x="1007.5" y="157.0" text-anchor="middle">recommenders · licence · releases</text><text class="s" x="1007.5" y="172.0" text-anchor="middle">serverless, scales to zero</text>
+<rect class="bx" x="850" y="250" width="315" height="60" rx="8"/><text class="t" x="1007.5" y="277.5" text-anchor="middle">LLM API</text><text class="s" x="1007.5" y="294.5" text-anchor="middle">Claude · Azure OpenAI · OpenAI</text>
+<rect class="bx" x="850" y="360" width="315" height="250" rx="8"/><text class="t" x="866" y="386">Sent to the Brain</text><text class="s" x="866" y="408">table and field metadata</text><text class="s" x="866" y="425">profiling statistics</text><text class="s" x="866" y="442">up to 20 masked sample rows</text><text class="s" x="866" y="459">chat messages, row counts</text><text class="t aca" x="866" y="500">Never leaves the customer</text><text class="s" x="866" y="522">full datasets</text><text class="s" x="866" y="539">unmasked personal data</text><text class="s" x="866" y="556">SAP, Oracle, S/4 credentials</text><text class="s" x="866" y="573">approval signing key</text><text class="s" x="866" y="590">files in object storage</text>
+<polyline class="ar" points="180,128 218,138" marker-end="url(#h)"/>
+<text class="al" x="199" y="124" text-anchor="middle">HTTPS</text>
+<polyline class="ar" points="180,208 218,160" marker-end="url(#h)"/>
+<polyline class="ar" points="390,140 418,140" marker-end="url(#h)"/>
+<polyline class="ar" points="590,140 618,140" marker-end="url(#h)"/>
+<polyline class="ar" points="470,180 330,248" marker-end="url(#h)"/>
+<text class="al" x="388" y="222" text-anchor="end">tool jobs</text>
+<polyline class="ar" points="390,300 418,300" marker-end="url(#h)"/>
+<polyline class="ar" points="560,180 660,248" marker-end="url(#h)"/>
+<text class="al" x="618" y="206" text-anchor="start">state</text>
+<polyline class="ar" points="305,380 305,418" marker-end="url(#h)"/>
+<text class="al" x="312" y="404" text-anchor="start">extract, load jobs</text>
+<polyline class="ar ac" points="760,180 760,418" marker-end="url(#ha)"/>
+<text class="al aca" x="754" y="390" text-anchor="end">grant</text>
+<polyline class="ar" points="295,500 295,588" marker-end="url(#h)"/>
+<text class="al" x="301" y="550" text-anchor="start">RFC</text>
+<polyline class="ar" points="465,500 465,588" marker-end="url(#h)"/>
+<text class="al" x="471" y="550" text-anchor="start">SQL</text>
+<polyline class="ar ac" points="665,500 665,578" marker-end="url(#ha)"/>
+<text class="al aca" x="659" y="550" text-anchor="end">load, signed grant only</text>
+<polyline class="ar" points="495,98 495,40 838,40 838,85 848,85" marker-end="url(#h)"/>
+<text class="al" x="672" y="34" text-anchor="middle">outbound HTTPS: metadata, stats, masked samples</text>
+<polyline class="ar" points="848,125 822,125 822,54 545,54 545,98" marker-end="url(#h)"/>
+<text class="al" x="690" y="68" text-anchor="middle">tool requests, proposals</text>
+<polyline class="ar" points="1008,200 1008,248" marker-end="url(#h)"/>
+<text class="al" x="1014" y="230" text-anchor="start">prompts</text>
+</svg>
